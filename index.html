@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>明天帶什麼</title>
+<meta name="claude:search" content="便當菜色規劃小工具：從冰箱常備食材抽出一份白飯加一主菜兩配菜的便當，可單獨換菜、鎖定、排一週菜單並產生採買清單。每道菜都適合前一晚煮、隔天用電鍋蒸。手帳風格：點點筆記紙、便利貼和紙膠帶、手寫字，今晚要做的打勾清單。">
+<meta name="theme-color" content="#fbf7ee">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="明天帶什麼">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=LXGW+WenKai+TC:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fbf7ee,#211c16);--dotc:light-dark(#d6cab2,#3a3228);--ink:light-dark(#3a3127,#efe6d6);--mute:light-dark(#7a6a53,#b9ab94);--yolk:light-dark(#ffe38a,#6b5a1e);--green:light-dark(#3f6b4d,#9fd3ae);--tomato:light-dark(#d9573a,#ff8a6b);--card:light-dark(#fffdf8,#2b251e);--line:light-dark(#d9ccb3,#4a4034);--main:light-dark(#ffe38a,#5e5020);--dark:light-dark(#c4e8cf,#244633);--light:light-dark(#fbd3dc,#4f2c35);--nav:light-dark(#f1e8d6,#1a1611)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 "LXGW WenKai TC","Noto Sans TC",system-ui,sans-serif;background-image:radial-gradient(circle,var(--dotc) 0 1px,transparent 1.5px);background-size:18px 18px;overflow-x:clip;padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+h1,h2,h3{line-height:1.15;margin:0}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;border:0;border-radius:12px;min-height:44px;padding:0 16px;font-weight:700}
+button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--tomato);outline-offset:2px}
+.wrap{max-width:720px;margin:0 auto;padding:0 16px}
+.view[hidden]{display:none}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{padding:calc(24px + env(safe-area-inset-top)) 0 4px}
+header p{margin:0;font-size:16px;color:var(--mute)}
+header h1{font-size:clamp(36px,9vw,46px);font-weight:700;margin-top:2px}
+header svg{display:block;margin-top:2px}
+</style>
+<header><div class="wrap"><p id="hdate">今晚煮好，明天電鍋一蒸</p><h1>明天帶什麼？</h1><svg width="200" height="12" viewBox="0 0 200 12" aria-hidden="true"><path d="M2 8 C40 2 80 12 120 6 S180 4 198 8" fill="none" stroke="var(--tomato)" stroke-width="3" stroke-linecap="round"/></svg></div></header>
+
+<style>
+
+.day{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin:14px 0 16px;flex-wrap:wrap}
+.day h2{font-size:22px;font-weight:700}
+.day span{color:var(--mute);font-size:15px}
+.box{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px 16px;padding-top:6px}
+.slot{position:relative;padding:22px 16px 14px;box-shadow:0 8px 14px -10px #0006;display:flex;flex-direction:column;gap:2px;color:#3a3127}
+.slot.m{grid-column:1 / 3;background:var(--main);transform:rotate(-1.2deg)}
+.slot.dark{background:var(--dark);transform:rotate(1.4deg)}.slot.light{background:var(--light);transform:rotate(-1.6deg)}
+:root[data-theme=dark] .slot,.slot{color:var(--ink)}
+.tape{position:absolute;top:-10px;left:50%;width:84px;height:22px;margin-left:-42px;opacity:.78}
+.slot.m .tape{background:#e86f51;transform:rotate(3deg)}.slot.dark .tape{background:#7fb3d5;left:30%;width:60px;transform:rotate(-4deg)}.slot.light .tape{background:#f2c14e;left:70%;width:60px;transform:rotate(5deg)}
+.slot .tag{font-size:14px;color:var(--mute)}
+.slot b{font-size:21px;line-height:1.25}
+.slot.m b{font-size:30px}
+.slot .meta{font-size:14px;color:var(--mute)}
+.sb{display:flex;gap:6px;margin-top:auto;padding-top:8px;flex-wrap:wrap}
+.sb button{min-height:36px;padding:0 10px;font-size:14px;background:#ffffffaa;color:#3a3127;border:1.5px solid #3a312766;border-radius:10px;font-weight:700}
+.sb button[aria-pressed=true]{background:#3a3127;color:#fff;border-color:#3a3127}
+.sum{display:flex;flex-wrap:wrap;gap:6px 14px;margin:20px 0 4px;font-size:15px;color:var(--mute)}
+.sum b{color:var(--ink)}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:4px;vertical-align:1px}
+.acts{display:flex;gap:12px;margin:16px 0 6px}
+.acts button{flex:1;font-size:18px}
+.pri{background:var(--tomato);color:#fff;border:2px solid var(--ink)!important;box-shadow:3px 3px 0 var(--ink)}
+.sec{background:var(--card);color:var(--ink);border:2px solid var(--ink)}
+.hint{background:var(--card);border:2px dashed var(--line);padding:10px 12px;border-radius:12px;font-size:15px;margin:14px 0}
+</style>
+<main>
+<section class="view" id="v-today"><div class="wrap">
+  <div class="day"><h2 id="dayTitle">明天的便當</h2><span id="dayNote"></span></div>
+  <div class="box" id="box"></div>
+  <div class="sum" id="sum"></div>
+  <div class="acts"><button class="sec" id="reroll">全部重抽</button><button class="pri" id="decide">就決定這個</button></div>
+  <div id="todayHint"></div>
+
+<style>
+
+.flow{margin-top:24px;border:2px dashed var(--line);border-radius:16px;padding:14px 16px 6px;background:color-mix(in srgb,var(--bg) 80%,transparent)}
+.flow h2{font-size:21px;font-weight:700;margin:0}
+.flow>p{margin:2px 0 8px;color:var(--mute);font-size:15px}
+.flow ol.main{list-style:none;padding:0;margin:0}
+.flow ol.main>li{padding:10px 0;border-top:1px dashed var(--line)}
+.flow li label{display:flex;gap:10px;align-items:center;min-height:36px;cursor:pointer}
+.flow li input{width:22px;height:22px;accent-color:var(--tomato);flex:none}
+.flow li label b{font-size:18px}
+.flow li.done label b{text-decoration:line-through;color:var(--mute)}
+.flow li small{color:var(--mute);margin-left:auto;font-size:14px}
+.st{margin:4px 0 0 32px;padding-left:18px;font-size:16px}
+.st li{margin:2px 0}
+.tip{margin:6px 0 0 32px;font-size:15px;color:var(--green);font-weight:700}
+.warn{margin:6px 0 0 32px;font-size:15px;color:var(--tomato);font-weight:700}
+</style>
+  <div class="flow"><h2>今晚要做</h2><p>照順序做，做完打勾。飯煮好時，菜也差不多好了。</p><ol class="main" id="flow"></ol></div>
+</div></section>
+
+<style>
+.vh{font-size:28px;font-weight:700;margin:18px 0 6px}
+.vp{color:var(--mute);margin:0 0 14px;font-size:15px}
+.chk{display:flex;gap:10px;align-items:center;min-height:44px;font-size:15px}
+.chk input{width:22px;height:22px;accent-color:var(--tomato)}
+.wk{list-style:none;padding:0;margin:10px 0}
+.wk li{display:grid;grid-template-columns:64px minmax(0,1fr) auto;gap:10px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}
+.wk .d{font-weight:700;font-size:18px;line-height:1.2}
+.wk .d small{display:block;font-size:13px;color:var(--mute);font-weight:400}
+.wk .n b{display:block}
+.wk .n span{font-size:14px;color:var(--mute)}
+.wk .b{display:flex;flex-direction:column;gap:6px}
+.wk .b button{min-height:38px;font-size:13px;padding:0 10px}
+.shop{background:var(--light);padding:20px 16px 16px;margin:24px 0;transform:rotate(-.8deg);box-shadow:0 8px 14px -10px #0006}
+.shop h3{font-size:21px;font-weight:700;margin-bottom:8px}
+.shop p{margin:4px 0;font-size:15px}
+.shop .buy{color:var(--tomato);font-weight:700}
+</style>
+<section class="view" id="v-week" hidden><div class="wrap">
+  <h2 class="vh">一週菜單</h2>
+  <p class="vp">週末一次排好五天，主菜不重複，順便列出要買什麼。</p>
+  <label class="chk"><input type="checkbox" id="weekAll"> 也排入冰箱沒有、要另外買的食材</label>
+  <div class="acts"><button class="pri" id="mkWeek">排下一週</button></div>
+  <ul class="wk" id="week"></ul>
+  <div id="shop"></div>
+</div></section>
+
+<style>
+.filters{display:flex;gap:8px;overflow-x:auto;padding:4px 0 10px;scrollbar-width:none}
+.filters button{flex:none;min-height:38px;border-radius:99px;background:var(--card);border:1px solid var(--line);font-size:14px;font-weight:700}
+.filters button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.search{width:100%;min-height:44px;font-size:16px;border:1px solid var(--line);border-radius:12px;padding:0 14px;background:var(--bg);margin-bottom:8px}
+.lib details{border-top:1px solid var(--line);padding:4px 0}
+.lib summary{list-style:none;display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:56px;cursor:pointer}
+.lib summary::-webkit-details-marker{display:none}
+.lib summary b{font-size:17px}
+.lib summary span{font-size:13px;color:var(--mute);text-align:right;flex:none}
+.pill{display:inline-block;font-size:12px;padding:1px 8px;border-radius:99px;margin-left:6px;vertical-align:2px;font-weight:700}
+.pill.m{background:var(--main)}.pill.dark{background:var(--dark)}.pill.light{background:var(--light)}
+.lib .body{padding:0 0 14px}
+.lib .ing{font-size:14px;color:var(--mute);margin:0}
+.lib .row{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.lib .row button{min-height:38px;font-size:14px}
+.lib .off b{color:var(--mute);text-decoration:line-through}
+</style>
+<section class="view" id="v-lib" hidden><div class="wrap">
+  <h2 class="vh">菜色庫</h2>
+  <p class="vp" id="libCount"></p>
+  <input class="search" id="q" type="search" placeholder="找菜名或食材，例如：豆腐">
+  <div class="filters" id="filters"></div>
+  <div class="lib" id="lib"></div>
+</div></section>
+
+<style>
+.ings{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 4px}
+.ings button{border-radius:99px;background:var(--card);border:2px solid var(--line);color:var(--mute);font-weight:700}
+.ings button[aria-pressed=true]{background:var(--main);border-color:var(--ink);color:var(--ink)}
+.sub{font-size:21px;font-weight:700;margin:26px 0 6px}
+.hist{list-style:none;padding:0;margin:0;font-size:15px}
+.hist li{padding:8px 0;border-top:1px solid var(--line)}
+.hist small{color:var(--mute);margin-right:8px}
+.add{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 6px}.add select{min-height:44px;font-size:16px;border:1px solid var(--line);border-radius:12px;padding:0 10px;background:var(--bg)}.add input{flex:1 1 150px;min-height:44px;font-size:16px;border:1px solid var(--line);border-radius:12px;padding:0 14px;background:var(--bg)}
+.ings .x{margin-left:6px;opacity:.6;font-weight:400}
+.sync{background:var(--dark);color:var(--ink);padding:20px 16px 16px;margin:26px 0;transform:rotate(.8deg);box-shadow:0 8px 14px -10px #0006}
+.sync h3{font-size:21px;font-weight:700}
+.sync p{margin:6px 0 12px;font-size:14px;opacity:.9}
+.sync button{background:var(--card);color:var(--ink);border:2px solid var(--ink)}
+</style>
+<section class="view" id="v-fridge" hidden><div class="wrap">
+  <h2 class="vh">我的冰箱</h2>
+  <p class="vp">家裡現在有的食材點亮，抽便當時只會用這些。</p>
+  <div class="ings" id="ings"></div>
+  <form class="add" id="addIng"><input id="ingName" maxlength="10" placeholder="新增食材，例如：鮭魚" aria-label="新增食材"><select id="ingCat" aria-label="是哪一類">
+    <option value="meat">肉類</option><option value="sea">海鮮</option><option value="soy">豆製品</option><option value="dark">深色蔬菜</option><option value="light">淺色蔬菜</option></select><button class="sec" type="submit">新增</button></form>
+  <p class="vp" style="font-size:14px">新增後會自動套用萬用做法，馬上多幾道菜可以抽。想要更道地的做法，按下面的按鈕複製一段話貼給 Claude。</p>
+  <div class="acts"><button class="sec" id="askClaude">請 Claude 寫專屬食譜</button></div>
+  <p class="hint" id="askText" hidden></p>
+  <h3 class="sub">調味料</h3>
+  <p class="vp">油、鹽、糖、醬油、蒜、蔥、米酒、太白粉、黑胡椒當作家裡都有。下面這些點亮代表家裡有，沒有的就不會抽到非用不可的菜。</p>
+  <div class="ings" id="seas"></div>
+  <form class="add" id="addSea"><input id="seaName" maxlength="12" placeholder="新增調味料，例如：鹽麴" aria-label="新增調味料"><button class="sec" type="submit">新增</button></form>
+  <p class="vp" style="font-size:14px">自己新增的調味料會記在這裡。想要有用到它的菜，跟 Claude 說一聲，就能寫進菜色庫。</p>
+  <div class="sync"><h3>Google 登入同步</h3><p id="syncMsg">登入後，手機和電腦看到的冰箱、收藏、紀錄都會一樣。</p><button id="login">用 Google 登入</button></div>
+  <h3 class="sub">最近帶過的便當</h3>
+  <ul class="hist" id="hist"></ul>
+</div></section>
+</main>
+
+<style>
+nav{position:fixed;left:0;right:0;bottom:0;background:var(--nav);border-top:2px dashed var(--line);display:grid;grid-template-columns:repeat(4,minmax(0,1fr));padding-bottom:env(safe-area-inset-bottom);z-index:5}
+nav button{background:none;border-radius:0;min-height:62px;font-size:16px;color:var(--mute);padding:0 4px}
+nav button[aria-current=page]{color:var(--tomato)}
+.toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translate(-50%,20px);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:12px;font-size:15px;opacity:0;transition:.25s;pointer-events:none;max-width:90vw;z-index:9}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+</style>
+<nav>
+  <button data-v="today" aria-current="page">明天便當</button>
+  <button data-v="week">一週菜單</button>
+  <button data-v="lib">菜色庫</button>
+  <button data-v="fridge">我的冰箱</button>
+</nav>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+{
+const ING=[['egg','雞蛋',1],['tofu','豆腐',1],['cab','高麗菜',1],['leaf','綠色葉菜',1],['mush','菇類',1],['fish','冷凍魚塊',1],['shrimp','蝦仁',0],['mince','絞肉',0],['carrot','紅蘿蔔',0],['onion','洋蔥',0],['tomato','番茄',0],['broc','花椰菜',0],['corn','玉米粒',0],['thigh','雞腿肉',0],['breast','雞胸肉',0],['pork','豬肉片',0],['dougan','豆干',0],['bean','四季豆',0],['pepper','甜椒',0],['pumpkin','南瓜',0],['zucchini','櫛瓜',0],['edamame','毛豆仁',0]].map(([id,n,def])=>({id,n,def}));
+const SEA=[['oyster','蠔油'],['vinegar','烏醋'],['miso','味噌'],['mirin','味醂'],['curry','咖哩塊'],['butter','奶油'],['sesame','香油'],['douban','豆瓣醬'],['shallot','油蔥酥']].map(([id,n])=>({id,n}));
+const M=[
+{id:'tamago',n:'蔥花玉子燒',ing:['egg'],min:10,st:['蛋 3 顆打散，加蔥花、一小撮鹽和糖','平底鍋抹薄油，小火分 3 次倒蛋液，邊煎邊捲','起鍋放涼再切塊'],tip:'蒸過還是軟的，比荷包蛋更適合帶便當'},
+{id:'cabomelet',n:'高麗菜烘蛋',ing:['egg','cab'],min:12,st:['高麗菜切細絲','蛋 3 顆加鹽打散，拌入高麗菜絲','中小火煎到兩面金黃，切塊']},
+{id:'mushomelet',n:'金針菇烘蛋',ing:['egg','mush'],min:10,st:['金針菇切小段','和蛋液、蔥花、鹽拌勻','中小火煎到兩面金黃，切塊']},
+{id:'braisedegg',n:'醬油滷蛋',ing:['egg'],min:20,st:['蛋冷水下鍋，水滾後煮 8 分鐘，泡冷水剝殼','醬油 4 匙、水 1 碗、糖 1 匙、蒜頭幾顆煮滾','放蛋小火煮 10 分鐘，關火泡著更入味'],tip:'可以一次滷 5 顆，當一週的備用主菜'},
+{id:'tomegg',n:'番茄炒蛋',ing:['egg','tomato'],min:10,st:['蛋炒到半熟先盛起','番茄切塊炒軟，加一點糖和鹽','倒回蛋拌炒，湯汁收乾'],tip:'湯汁收乾一點，蒸完才不會水水的'},
+{id:'oniegg',n:'洋蔥炒蛋',ing:['egg','onion'],min:8,st:['洋蔥切絲炒到軟甜','倒入蛋液，稍微凝固再翻炒','加鹽、一點醬油提味']},
+{id:'tofusear',n:'醬燒豆腐',ing:['tofu'],min:12,st:['板豆腐切厚片，用紙巾吸乾','煎到兩面金黃','加醬油 2 匙、糖半匙、水 3 匙，燒到收汁'],tip:'用板豆腐，嫩豆腐蒸了容易散'},
+{id:'jiachang',n:'菇菇家常豆腐',ing:['tofu','mush'],sea:['oyster'],min:15,st:['板豆腐切片煎黃盛起','爆香蒜和菇','放回豆腐，加醬油、蠔油、少許水燒 3 分鐘']},
+{id:'shrimptofu',n:'蝦仁燒豆腐',ing:['tofu','shrimp'],min:12,st:['蝦仁用鹽、米酒抓一下','豆腐切丁煎香','加蝦仁、鹽、少許水燒到蝦變色，太白粉水勾薄芡']},
+{id:'mincetofu',n:'肉末燒豆腐',ing:['tofu','mince'],opt:{douban:''},min:15,st:['絞肉炒散炒香','加醬油、糖、水和豆腐丁','燒 5 分鐘到入味，撒蔥花'],tip:'喜歡辣可以加一匙豆瓣醬'},
+{id:'tofucake',n:'豆腐蛋煎餅',ing:['tofu','egg'],min:12,st:['板豆腐壓碎、擠掉水分','加蛋 1 顆、蔥花、鹽、一匙太白粉拌勻','捏成小餅，兩面煎金黃']},
+{id:'saltfish',n:'鹽烤魚塊',ing:['fish'],min:15,st:['魚塊退冰、擦乾，抹鹽和一點米酒','烤箱或氣炸鍋 200 度烤 12–15 分鐘'],tip:'魚放進去烤的同時，可以去炒配菜'},
+{id:'teriyaki',n:'照燒魚塊',ing:['fish'],opt:{mirin:'沒有味醂：用半匙糖代替'},min:15,st:['魚塊擦乾，拍一層薄薄的太白粉','平底鍋煎到兩面金黃','醬油、味醂（或糖）、水各 1 匙倒入，收到亮亮的']},
+{id:'misofish',n:'味噌烤魚',ing:['fish'],sea:['miso'],min:18,st:['味噌 1 匙、糖半匙、米酒 1 匙調勻','抹在魚塊上醃 10 分鐘','烤箱或氣炸鍋 190 度烤 12 分鐘'],tip:'也可以前一天早上先醃好放冰箱'},
+{id:'scallionfish',n:'蔥燒魚塊',ing:['fish'],min:15,st:['魚塊煎到兩面金黃','加一大把蔥段、醬油、糖、少許水','燒 3 分鐘收汁']},
+{id:'garlicshrimp',n:'蒜香蝦仁',ing:['shrimp'],min:8,st:['蝦仁擦乾，用鹽、米酒抓一下','蒜末爆香，下蝦仁炒到變色','撒黑胡椒、蔥花'],tip:'蝦仁炒到剛變色就起鍋，蒸過才不會太老'},
+{id:'shrimpegg',n:'蝦仁炒蛋',ing:['shrimp','egg'],min:8,st:['蝦仁先炒到變色盛起','蛋液下鍋，半熟時放回蝦仁','加鹽、蔥花拌一下']},
+{id:'shrimpbroc',n:'蝦仁炒花椰菜',ing:['shrimp','broc'],min:10,st:['花椰菜切小朵，燙 1 分鐘','蒜爆香，下蝦仁炒到變色','加花椰菜和鹽拌炒']},
+{id:'curry',n:'絞肉咖哩',ing:['mince'],sea:['curry'],min:25,st:['絞肉炒散；有洋蔥、紅蘿蔔可以切丁一起炒','加水蓋過，煮 10 分鐘','關火放咖哩塊攪勻，再小火煮到濃稠'],tip:'咖哩蒸過更入味，可以一次煮兩餐份'},
+{id:'rouzao',n:'古早味肉燥',ing:['mince'],opt:{shallot:'沒有油蔥酥也可以，香味少一點'},min:25,st:['絞肉炒到出油變色','加醬油、冰糖、米酒、水，可加油蔥酥','小火燉 15 分鐘'],tip:'一次煮一鍋分裝冷凍，配高麗菜就是一餐'},
+{id:'pattie',n:'香煎肉餅',ing:['mince'],min:15,st:['絞肉加蔥花、醬油、一點糖和太白粉，攪到有黏性','捏成小圓餅','中小火煎到兩面熟透']},
+{id:'mushpattie',n:'金針菇肉餅',ing:['mince','mush'],min:15,st:['金針菇切碎拌進絞肉，加醬油、太白粉','捏成小餅','中小火兩面煎熟'],tip:'加了菇的肉餅比較多汁，蒸過也不乾'},
+{id:'cabmince',n:'高麗菜炒肉末',ing:['mince','cab'],min:10,st:['絞肉炒散炒香','加高麗菜炒軟','醬油、少許鹽調味']},
+{id:'onimince',n:'洋蔥炒肉末',ing:['mince','onion'],min:10,st:['洋蔥切絲炒軟','加絞肉炒散','醬油、少許糖調味']},
+{id:'teriyakichk',n:'照燒雞腿',ing:['thigh'],min:18,opt:{mirin:'沒有味醂：用 1 匙糖代替'},st:['雞腿肉皮朝下放冷鍋，中小火煎到出油、皮酥','翻面煎到熟','醬油、味醂、水各 1.5 匙倒入，收汁到亮亮的，放涼切塊'],tip:'雞腿肉蒸過還是很嫩，是最好帶的肉'},
+{id:'sanbei',n:'三杯雞',ing:['thigh'],min:20,st:['雞腿肉切塊，麻油（或一般油）爆香薑片、蒜頭','下雞肉炒到變色','醬油 2 匙、米酒 2 匙、糖 1 匙，蓋鍋燜 8 分鐘收汁；有九層塔起鍋前加'],tip:'九層塔蒸了會黑，可以不加或吃之前再放'},
+{id:'saltchk',n:'鹽烤雞腿排',ing:['thigh'],min:20,st:['雞腿排抹鹽、黑胡椒、一點米酒','烤箱或氣炸鍋 200 度烤 15–18 分鐘，皮朝上','放涼切塊'],tip:'烤的時候可以去炒配菜'},
+{id:'currychk',n:'咖哩雞',ing:['thigh'],min:25,sea:['curry'],st:['雞腿肉切塊炒到變色；有洋蔥、紅蘿蔔一起切丁下去','加水蓋過煮 12 分鐘','關火放咖哩塊攪勻，小火煮到濃稠'],tip:'可以一次煮兩餐份'},
+{id:'scallionchk',n:'蔥油雞',ing:['thigh'],min:20,st:['雞腿肉抹鹽，放電鍋外鍋 1 杯水蒸熟','蔥花、薑末放碗裡，淋上燒熱的油','加一點醬油拌勻，淋在切好的雞肉上']},
+{id:'searbreast',n:'嫩煎雞胸',ing:['breast'],min:12,st:['雞胸肉斜切成片，用鹽、米酒、一匙太白粉抓勻','平底鍋中火煎到兩面金黃','撒黑胡椒'],tip:'抓太白粉會鎖住水分，蒸過才不會柴'},
+{id:'saltbreast',n:'蔥鹽雞胸',ing:['breast'],min:12,st:['雞胸肉切片，用鹽、太白粉抓勻煎熟','蔥花、蒜末、鹽、香油拌成蔥鹽醬','拌在雞肉上']},
+{id:'breastpepper',n:'雞胸炒甜椒',ing:['breast','pepper'],min:12,st:['雞胸切丁，用鹽、太白粉抓勻','先炒雞丁到變色','加甜椒丁拌炒，鹽、黑胡椒調味']},
+{id:'breastdougan',n:'雞丁炒豆干',ing:['breast','dougan'],min:12,st:['雞胸、豆干都切小丁，雞丁用醬油和太白粉抓一下','豆干先煎香，再下雞丁炒熟','醬油、一點糖調味，撒蔥花']},
+{id:'gingerpork',n:'薑燒豬肉',ing:['pork'],min:10,opt:{mirin:'沒有味醂：用 1 匙糖代替'},st:['薑磨泥，和醬油、味醂、米酒各 1 匙調成醬','豬肉片下鍋炒到變色','倒醬汁炒到收乾；有洋蔥可以一起炒'],tip:'日式便當經典菜，蒸過更入味'},
+{id:'scallionpork',n:'蔥爆豬肉',ing:['pork'],min:10,st:['豬肉片用醬油、一點太白粉抓一下','大火炒到變色','加大把蔥段、一點糖快炒']},
+{id:'onionpork',n:'洋蔥燒肉',ing:['pork','onion'],min:12,st:['洋蔥切絲炒軟','加豬肉片炒到變色','醬油、糖、一點水燒到收汁']},
+{id:'porkbean',n:'肉片炒四季豆',ing:['pork','bean'],min:12,st:['四季豆切段，燙 2 分鐘','豬肉片炒到變色','加四季豆、醬油、一點糖拌炒']},
+{id:'porkdougan',n:'豆干炒肉絲',ing:['dougan','pork'],min:12,st:['豆干切條，豬肉片切絲用醬油抓一下','先炒肉絲到變色','加豆干、蔥段、醬油、一點糖炒香']},
+{id:'braiseddougan',n:'滷豆干',ing:['dougan'],min:20,st:['豆干切半','醬油 3 匙、糖 1 匙、水 1 碗、八角或蒜頭煮滾','放豆干小火滷 15 分鐘，可以和滷蛋一起滷'],tip:'一次滷一鍋，好幾天都能用'}];
+const SD=[
+{id:'garliccab',n:'蒜炒高麗菜',c:'light',ing:['cab'],min:6,st:['高麗菜用手撕成片','蒜爆香，大火炒高麗菜','加鹽，炒到剛軟就起鍋'],tip:'不要炒太軟，隔天蒸過剛剛好'},
+{id:'vinegarcab',n:'醋溜高麗菜',c:'light',ing:['cab'],sea:['vinegar'],min:6,st:['高麗菜撕片','蒜爆香，大火炒','起鍋前沿鍋邊淋一點烏醋、加鹽']},
+{id:'mushcab',n:'金針菇炒高麗菜',c:'light',ing:['mush','cab'],min:6,st:['金針菇切段','蒜爆香，先炒高麗菜','加金針菇炒軟，鹽調味']},
+{id:'buttermush',n:'奶油醬油菇',c:'light',ing:['mush'],opt:{butter:'沒有奶油：用一般的油炒'},min:6,st:['菇類撕開或切段','奶油（或油）下鍋，炒菇到出水','淋一點醬油炒乾']},
+{id:'garlicmush',n:'蒜香炒菇',c:'light',ing:['mush'],min:5,st:['蒜末爆香','下菇類炒軟','鹽、黑胡椒調味']},
+{id:'oysterleaf',n:'蠔油青菜',c:'dark',ing:['leaf'],sea:['oyster'],opt:{sesame:'沒有香油：不加也可以'},min:5,st:['青菜切段，滾水加點油燙 20–30 秒','撈起瀝乾','拌蠔油、一點香油']},
+{id:'garlicleaf',n:'蒜油炒青菜',c:'dark',ing:['leaf'],min:5,st:['蒜末爆香','大火快炒青菜，炒到剛軟','加鹽馬上起鍋']},
+{id:'mushleaf',n:'菇菇炒青菜',c:'dark',ing:['leaf','mush'],min:6,st:['先炒菇到軟','再下青菜大火快炒','鹽調味，剛軟就起鍋']},
+{id:'cabcarrot',n:'高麗菜炒紅蘿蔔',c:'dark',ing:['cab','carrot'],min:7,st:['紅蘿蔔切絲先炒軟','加高麗菜大火炒','加鹽調味']},
+{id:'carrotegg',n:'紅蘿蔔炒蛋',c:'dark',ing:['carrot','egg'],min:6,st:['紅蘿蔔刨絲，用油炒軟','倒入 1 顆蛋液拌炒','加鹽']},
+{id:'broc',n:'蒜炒花椰菜',c:'dark',ing:['broc'],min:6,st:['花椰菜切小朵，燙 1 分鐘','蒜爆香，下花椰菜快炒','加鹽'],tip:'花椰菜很耐蒸，顏色也不太會變'},
+{id:'corncarrot',n:'玉米炒紅蘿蔔',c:'dark',ing:['corn','carrot'],min:6,st:['紅蘿蔔切小丁炒軟','加玉米粒拌炒','鹽、黑胡椒調味']},
+{id:'tomcab',n:'番茄炒高麗菜',c:'dark',ing:['tomato','cab'],min:7,st:['番茄切塊炒軟出汁','加高麗菜一起炒','鹽、少許糖調味']},
+{id:'buttercorn',n:'奶油玉米',c:'light',ing:['corn'],opt:{butter:'沒有奶油：用一般的油，加一點點糖'},min:4,st:['玉米粒瀝乾','奶油下鍋炒香','加一點鹽']},
+{id:'onimush',n:'洋蔥炒菇',c:'light',ing:['onion','mush'],min:6,st:['洋蔥切絲炒軟','加菇類炒香','一點點醬油調味']},
+{id:'garlicbean',n:'蒜炒四季豆',c:'dark',ing:['bean'],min:8,st:['四季豆去頭尾、切段，燙 2 分鐘','蒜末爆香','下四季豆炒香，加鹽'],tip:'四季豆很耐蒸，顏色幾乎不會變'},
+{id:'drybean',n:'乾煸四季豆',c:'dark',ing:['bean'],min:12,st:['四季豆切段擦乾','多一點油中火煎到表皮皺皺的','加蒜末、醬油、一點糖拌炒；有絞肉可以加一點']},
+{id:'pepperfry',n:'炒雙色甜椒',c:'dark',ing:['pepper'],min:5,st:['紅、黃甜椒切條','大火快炒 1 分鐘','加鹽、黑胡椒']},
+{id:'peppermush',n:'甜椒炒菇',c:'dark',ing:['pepper','mush'],min:6,st:['先炒菇到軟','加甜椒快炒','鹽、一點醬油調味']},
+{id:'pumpkin',n:'奶油南瓜',c:'dark',ing:['pumpkin'],min:12,opt:{butter:'沒有奶油：用一般的油'},st:['南瓜連皮切小塊','奶油下鍋煎一下，加少許水蓋鍋燜 6 分鐘','加鹽，收乾水分'],tip:'南瓜蒸過會更鬆軟香甜'},
+{id:'roastpumpkin',n:'烤南瓜',c:'dark',ing:['pumpkin'],min:15,st:['南瓜連皮切片，拌油和鹽','烤箱或氣炸鍋 190 度烤 12–15 分鐘'],tip:'可以和烤魚、烤雞一起放進去烤'},
+{id:'zucchini',n:'蒜炒櫛瓜',c:'light',ing:['zucchini'],min:5,st:['櫛瓜切半月片','蒜爆香，大火炒 2 分鐘','加鹽、黑胡椒'],tip:'炒到還有一點脆就起鍋，蒸過剛好'},
+{id:'zucchiniegg',n:'櫛瓜炒蛋',c:'light',ing:['zucchini','egg'],min:6,st:['櫛瓜切片炒軟盛起','蛋液下鍋，半熟時放回櫛瓜','加鹽拌一下']},
+{id:'edamamecorn',n:'毛豆炒玉米',c:'dark',ing:['edamame','corn'],min:6,st:['毛豆仁燙 3 分鐘','和玉米粒一起下鍋炒','鹽、黑胡椒調味']},
+{id:'edamamedougan',n:'毛豆炒豆干',c:'dark',ing:['edamame','dougan'],min:8,st:['毛豆仁燙 3 分鐘，豆干切小丁','豆干先煎香','加毛豆、醬油、一點糖拌炒']},
+{id:'garlicedamame',n:'蒜香毛豆',c:'dark',ing:['edamame'],min:8,st:['毛豆仁燙 3 分鐘','蒜末爆香，下毛豆拌炒','加鹽、黑胡椒'],tip:'毛豆也有蛋白質，配菜裡的營養加分'}];
+const BASE=[...M.map(d=>({...d,t:'m'})),...SD.map(d=>({...d,t:'s'}))];
+const T=(key,n,min,st,more={})=>({key,n,min,st,...more});
+const CATS={
+meat:{n:'肉類',t:'m',tpl:x=>[
+  T('sauce',`醬燒${x}`,12,[`${x}切片或切小塊，用醬油、一點太白粉抓一下`,'中火炒或煎到熟透','加醬油 1 匙、糖半匙、水 2 匙，燒到收汁']),
+  T('scallion',`蔥爆${x}`,10,[`${x}切薄片，用醬油抓一下`,'大火炒到變色、熟透','加大把蔥段、一點糖快炒']),
+  T('ginger',`薑燒${x}`,12,['薑磨泥，和醬油、米酒各 1 匙、糖半匙調成醬',`${x}切片炒到熟透`,'倒醬汁炒到收乾'],{tip:'有洋蔥可以一起炒'}),
+  T('roast',`鹽烤${x}`,18,[`${x}抹鹽、黑胡椒、一點米酒`,'烤箱或氣炸鍋 200 度烤 12–18 分鐘，切開確認熟透'])]},
+sea:{n:'海鮮',t:'m',tip:'海鮮煮到剛熟就起鍋，隔天蒸過才不會太老',tpl:x=>[
+  T('roast',`鹽烤${x}`,15,[`${x}退冰擦乾，抹鹽和一點米酒`,'烤箱或氣炸鍋 200 度烤 10–15 分鐘']),
+  T('sauce',`醬燒${x}`,12,[`${x}擦乾，拍一層薄薄的太白粉`,'平底鍋煎或炒到剛熟','加醬油、糖、水各 1 匙，燒到收汁']),
+  T('garlic',`蒜香${x}`,8,[`${x}擦乾，用鹽、米酒抓一下`,'蒜末爆香，下鍋炒到剛熟','撒黑胡椒、蔥花'])]},
+soy:{n:'豆製品',t:'m',tpl:x=>[
+  T('sauce',`醬燒${x}`,12,[`${x}切片，吸乾水分`,'煎到兩面金黃','加醬油 2 匙、糖半匙、水 3 匙，燒到收汁']),
+  T('braise',`滷${x}`,20,['醬油 3 匙、糖 1 匙、水 1 碗、蒜頭煮滾',`放入${x}，小火滷 15 分鐘`],{tip:'可以一次滷一鍋，好幾天都能用'}),
+  T('scallion',`蔥燒${x}`,10,[`${x}切塊煎香`,'加蔥段、醬油、一點糖','燒 2 分鐘收汁'])]},
+dark:{n:'深色蔬菜',t:'s',c:'dark',tip:'如果是葉菜，蒸過會變黃：炒到剛軟就起鍋、拌點油',tpl:x=>[
+  T('garlic',`蒜炒${x}`,6,[`${x}洗好，切段或切塊`,'蒜末爆香，大火炒到剛熟','加鹽調味']),
+  T('oyster',`蠔油${x}`,6,[`${x}切好，燙到剛熟撈起`,'拌蠔油、一點香油'],{sea:['oyster']}),
+  T('egg',`${x}炒蛋`,7,[`${x}切小塊炒熟`,'倒入 1 顆蛋液拌炒','加鹽'],{ing2:'egg'})]},
+light:{n:'淺色蔬菜',t:'s',c:'light',tpl:x=>[
+  T('garlic',`蒜炒${x}`,6,[`${x}洗好，切片或切塊`,'蒜末爆香，大火炒到剛熟','加鹽調味']),
+  T('butter',`奶油醬油${x}`,6,[`${x}切片`,'奶油（或油）下鍋炒軟','淋一點醬油炒乾'],{opt:{butter:'沒有奶油：用一般的油'}}),
+  T('egg',`${x}炒蛋`,7,[`${x}切小塊炒熟`,'倒入 1 顆蛋液拌炒','加鹽'],{ing2:'egg'})]}};
+let D,byId,iname;
+function rebuild(){
+  const gen=S.customIng.filter(ci=>CATS[ci.cat]).flatMap(ci=>{const C=CATS[ci.cat];return C.tpl(ci.n).map(tp=>({id:ci.id+'_'+tp.key,n:tp.n,t:C.t,c:C.c,min:tp.min,st:tp.st,ing:tp.ing2?[ci.id,tp.ing2]:[ci.id],sea:tp.sea,opt:tp.opt,tip:tp.tip||C.tip,gen:true}))});
+  D=[...BASE,...gen];byId=Object.fromEntries(D.map(d=>[d.id,d]));
+  iname=Object.fromEntries([...ING,...S.customIng].map(i=>[i.id,i.n]))}
+const sname=id=>(SEA.find(x=>x.id===id)||{n:id}).n;
+const LEAF='葉菜蒸過容易變黃：燙或炒到剛軟就起鍋、拌點油，裝在最上層。顏色會暗一點，但味道還好。想漂亮就換成高麗菜或花椰菜。';
+const WK=['日','一','二','三','四','五','六'];
+const KEY='bento-v1';
+let S={have:ING.filter(i=>i.def).map(i=>i.id),fav:[],ban:[],hist:[],sea:SEA.map(x=>x.id),seaCustom:[],customIng:[],cur:null,lock:{},week:null,weekAll:false};
+try{const x=JSON.parse(localStorage.getItem(KEY));if(x&&typeof x==='object')S={...S,...x}}catch(e){}
+rebuild();
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const ymd=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+const md=d=>`${d.getMonth()+1}/${d.getDate()}`;
+const isLeaf=d=>d&&d.ing.includes('leaf');
+let tt;
+function toast(t){const el=$('#toast');el.textContent=t;el.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>el.classList.remove('on'),2200)}
+
+function nextWorkday(from){const d=new Date(from);d.setDate(d.getDate()+1);while(d.getDay()===0||d.getDay()===6)d.setDate(d.getDate()+1);return d}
+const ok=(d,all)=>!S.ban.includes(d.id)&&d.ing.every(i=>all||S.have.includes(i))&&(d.sea||[]).every(x=>S.sea.includes(x));
+const subs=d=>Object.entries(d.opt||{}).filter(([k,v])=>v&&!S.sea.includes(k)).map(([k,v])=>v);
+const weighted=a=>pick(a.flatMap(d=>S.fav.includes(d.id)?[d,d]:[d]));
+function chooseMain(all,avoid){const p=D.filter(d=>d.t==='m'&&ok(d,all));const q=p.filter(d=>!avoid.includes(d.id));return q.length?weighted(q):p.length?weighted(p):null}
+function chooseSide(all,color,excl,used){
+  const p=D.filter(d=>d.t==='s'&&ok(d,all)&&!excl.includes(d.id));
+  const fresh=d=>!d.ing.some(i=>used.includes(i));
+  for(const t of [p.filter(d=>d.c===color&&fresh(d)),p.filter(d=>d.c===color),p.filter(fresh),p])if(t.length)return weighted(t);
+  return null}
+const recent=n=>S.hist.slice(-n).map(h=>h.m);
+function build(all,avoid,keep={},excl=[]){
+  const m=keep.m?byId[keep.m]:chooseMain(all,avoid.concat(excl));
+  const used=m?[...m.ing]:[];
+  const s1=keep.s1?byId[keep.s1]:chooseSide(all,'dark',excl,used);
+  if(s1)used.push(...s1.ing);
+  const s2=keep.s2?byId[keep.s2]:chooseSide(all,'light',excl.concat(s1?[s1.id]:[]),used);
+  return{m:m?m.id:null,s1:s1?s1.id:null,s2:s2?s2.id:null}}
+
+/* ---------- 明天便當 ---------- */
+function renderToday(){
+  const target=nextWorkday(new Date());
+  const diff=Math.round((target-new Date(new Date().toDateString()))/864e5);
+  $('#dayTitle').textContent=diff===1?'明天的便當':`週${WK[target.getDay()]}的便當`;
+  $('#dayNote').textContent='今晚煮好冰起來';
+  $('#hdate').textContent=`${target.getMonth()+1} 月 ${target.getDate()} 日　星期${WK[target.getDay()]}`;
+  if(S.cur&&['m','s1','s2'].some(k=>S.cur[k]&&!byId[S.cur[k]]))S.cur=null;
+  if(!S.cur||!S.cur.m)S.cur=build(false,recent(3));
+  const c=S.cur;
+  const slot=(k,label,cls)=>{const d=byId[c[k]];return `<div class="slot ${cls}"><span class="tape" aria-hidden="true"></span><span class="tag">${label}</span><b>${d?esc(d.n):'沒有可用的菜'}</b><span class="meta">${d?d.min+' 分鐘'+(isLeaf(d)?'．蒸了會變色':''):'到「我的冰箱」多點亮一些食材'}</span>${d?`<div class="sb"><button data-swap="${k}">換一道</button><button data-lock="${k}" aria-pressed="${!!S.lock[k]}">${S.lock[k]?'已鎖定':'鎖定'}</button></div>`:''}</div>`};
+  const s1=byId[c.s1],s2=byId[c.s2];
+  $('#box').innerHTML=`${slot('m','主菜．蛋白質','m')}${slot('s1',s1&&s1.c==='light'?'淺色蔬菜':'深色蔬菜',s1?s1.c:'dark')}${slot('s2',s2&&s2.c==='dark'?'深色蔬菜':'淺色蔬菜',s2?s2.c:'light')}`;
+  const ds=[c.m,c.s1,c.s2].map(i=>byId[i]).filter(Boolean);
+  const total=ds.reduce((a,d)=>a+d.min,0);
+  const cols=ds.filter(d=>d.t==='s').map(d=>d.c);
+  const has=x=>cols.includes(x);
+  $('#sum').innerHTML=`<span>＋白飯．做菜約 <b>${total} 分鐘</b></span><span><i class="dot" style="background:#e8e6dc;border:1px solid #bbb"></i>白飯</span><span><i class="dot" style="background:#e0a66b"></i>蛋白質</span><span><i class="dot" style="background:${has('dark')?'#4f9a5e':'#ccc'}"></i>深色蔬菜${has('dark')?'':'（缺）'}</span><span><i class="dot" style="background:${has('light')?'#e0c14a':'#ccc'}"></i>淺色蔬菜</span>`;
+  const darkPool=D.filter(d=>d.t==='s'&&d.c==='dark'&&ok(d,false));
+  $('#todayHint').innerHTML=darkPool.length&&darkPool.every(isLeaf)?`<p class="hint">現在深色蔬菜只有葉菜可選。下次可以順手買<b>紅蘿蔔</b>或<b>花椰菜</b>，很耐蒸、顏色也不太會變，菜色會多很多。</p>`:'';
+  const sorted=[...ds].sort((a,b)=>b.min-a.min);
+  const ck=(i,t,m)=>`<label><input type="checkbox" data-ck="${i}"${S.done&&S.done.includes(i)?' checked':''}><b>${t}</b>${m?`<small>${m}</small>`:''}</label>`;
+  $('#flow').innerHTML=`<li>${ck('rice','洗米煮飯','約 40 分鐘')}<p class="st" style="padding:0;list-style:none">洗米下鍋，飯煮的同時開始做菜。</p></li>`+
+    sorted.map(d=>`<li>${ck(d.id,esc(d.n),d.min+' 分鐘')}<ol class="st">${d.st.map(s=>`<li>${esc(s)}</li>`).join('')}</ol>${subs(d).map(t=>`<p class="tip">${esc(t)}</p>`).join('')}${d.tip?`<p class="tip">${esc(d.tip)}</p>`:''}${isLeaf(d)?`<p class="warn">${LEAF}</p>`:''}</li>`).join('')+
+    `<li>${ck('pack','放涼裝盒，冰起來','')}<p class="st" style="padding:0">飯和菜放涼約 15 分鐘再蓋上，放冰箱。醬汁少一點、菜不要壓太滿。到公司先冰著，要吃前放電鍋，外鍋約 1 杯水，蒸到開關跳起。</p></li>`;
+  document.querySelectorAll('#flow>li').forEach(li=>li.classList.toggle('done',!!li.querySelector('input:checked')));
+  save()}
+$('#flow').addEventListener('change',e=>{const c=e.target.closest('[data-ck]');if(!c)return;const id=c.dataset.ck;S.done=S.done||[];S.done=c.checked?[...S.done,id]:S.done.filter(x=>x!==id);c.closest('li').classList.toggle('done',c.checked);save()});
+
+$('#box').addEventListener('click',e=>{
+  const sw=e.target.closest('[data-swap]'),lk=e.target.closest('[data-lock]');
+  if(sw){const k=sw.dataset.swap;const old=S.cur[k];const keep={...S.cur};delete keep[k];
+    let n;for(let i=0;i<10;i++){n=build(false,recent(3),keep,[old]);if(n[k]&&n[k]!==old)break}
+    if(!n[k]||n[k]===old){toast('冰箱裡的食材只能變出這道了');return}
+    S.cur=n;S.done=[];renderToday()}
+  if(lk){const k=lk.dataset.lock;S.lock[k]=!S.lock[k];renderToday()}});
+$('#reroll').addEventListener('click',()=>{const keep={};for(const k of ['m','s1','s2'])if(S.lock[k]&&S.cur[k])keep[k]=S.cur[k];
+  const old=S.cur.m;S.cur=build(false,recent(3).concat(keep.m?[]:[old]),keep);S.done=[];renderToday()});
+$('#decide').addEventListener('click',()=>{const day=ymd(nextWorkday(new Date()));
+  S.hist=S.hist.filter(h=>h.d!==day);S.hist.push({d:day,...S.cur});S.hist=S.hist.slice(-60);S.lock={};save();renderFridge();
+  toast('記下來了，接下來幾天不會再抽到同一道主菜')});
+
+/* ---------- 一週菜單 ---------- */
+function renderWeek(){
+  $('#weekAll').checked=!!S.weekAll;
+  const w=S.week;
+  if(!w){$('#week').innerHTML='';$('#shop').innerHTML='';$('#mkWeek').textContent='排下一週';return}
+  $('#mkWeek').textContent='整週重排';
+  $('#week').innerHTML=w.map((p,i)=>{const d=new Date(p.d+'T00:00');const m=byId[p.m],a=byId[p.s1],b=byId[p.s2];
+    return `<li><div class="d">週${WK[d.getDay()]}<small>${md(d)}</small></div><div class="n"><b>${m?esc(m.n):'—'}</b><span>${[a,b].filter(Boolean).map(x=>esc(x.n)).join('、')}</span></div><div class="b"><button class="sec" data-wre="${i}">換</button><button class="sec" data-wuse="${i}">當明天</button></div></li>`}).join('');
+  const need={};for(const p of w)for(const id of [p.m,p.s1,p.s2])if(byId[id])for(const i of byId[id].ing)need[i]=(need[i]||0)+1;
+  const ids=Object.keys(need);const buy=ids.filter(i=>!S.have.includes(i)),home=ids.filter(i=>S.have.includes(i));
+  const list=a=>a.map(i=>`${esc(iname[i]||'')}（${need[i]} 次）`).join('、')||'沒有';
+  $('#shop').innerHTML=`<div class="shop"><h3>這週採買清單</h3><p class="buy">要買：${list(buy)}</p><p>家裡應該有，確認夠不夠：${list(home)}</p><div class="acts"><button class="sec" id="copyShop">複製清單</button></div></div>`}
+function makeWeek(){
+  let d=new Date();const out=[];const used=recent(3);
+  for(let i=0;i<5;i++){d=nextWorkday(d);const p=build(!!S.weekAll,used);if(p.m)used.push(p.m);out.push({d:ymd(d),...p})}
+  S.week=out;save();renderWeek()}
+$('#mkWeek').addEventListener('click',makeWeek);
+$('#weekAll').addEventListener('change',e=>{S.weekAll=e.target.checked;save()});
+$('#week').addEventListener('click',e=>{
+  const r=e.target.closest('[data-wre]'),u=e.target.closest('[data-wuse]');
+  if(r){const i=+r.dataset.wre;const others=S.week.filter((_,j)=>j!==i).map(p=>p.m);const old=S.week[i];
+    const p=build(!!S.weekAll,others.concat(recent(3)),{},[old.m,old.s1,old.s2]);
+    S.week[i]={d:old.d,...(p.m?p:build(!!S.weekAll,others))};save();renderWeek()}
+  if(u){const p=S.week[+u.dataset.wuse];S.cur={m:p.m,s1:p.s1,s2:p.s2};S.lock={};save();go('today');toast('已換成這天的菜單')}});
+$('#shop').addEventListener('click',e=>{if(!e.target.closest('#copyShop'))return;
+  const t=$('#shop .buy').textContent+'\n'+$('#shop p:nth-of-type(2)').textContent;
+  navigator.clipboard.writeText(t).then(()=>toast('已複製，可以貼到備忘錄')).catch(()=>toast('這裡不能複製，正式版就可以'))});
+
+/* ---------- 菜色庫 ---------- */
+const F=[['all','全部'],['m','主菜'],['s','配菜'],['can','冰箱做得出來'],['fast','10 分鐘內'],['fav','收藏'],['ban','不出現的']];
+let filt='all';
+function renderLib(){
+  $('#filters').innerHTML=F.map(([k,n])=>`<button data-f="${k}" aria-pressed="${filt===k}">${n}</button>`).join('');
+  const q=$('#q').value.trim();
+  const list=D.filter(d=>{
+    if(filt==='m'&&d.t!=='m')return false;if(filt==='s'&&d.t!=='s')return false;
+    if(filt==='can'&&!ok(d,false))return false;if(filt==='fast'&&d.min>10)return false;
+    if(filt==='fav'&&!S.fav.includes(d.id))return false;if(filt==='ban'&&!S.ban.includes(d.id))return false;
+    if(q&&!(d.n.includes(q)||d.ing.some(i=>(iname[i]||'').includes(q))))return false;return true});
+  $('#libCount').textContent=`共 ${D.length} 道菜，每道都適合前一晚煮、隔天電鍋蒸。現在顯示 ${list.length} 道。`;
+  $('#lib').innerHTML=list.map(d=>{const cls=d.t==='m'?'m':d.c;const lab=d.t==='m'?'主菜':d.c==='dark'?'深色蔬菜':'淺色蔬菜';const fav=S.fav.includes(d.id),ban=S.ban.includes(d.id);
+    return `<details class="${ban?'off':''}"><summary><div><b>${esc(d.n)}</b><span class="pill ${cls}">${lab}</span></div><span>${d.min} 分鐘${fav?'．收藏':''}</span></summary><div class="body"><p class="ing">${d.gen?'萬用做法．':''}食材：${d.ing.map(i=>esc(iname[i]||'')).join('、')}${d.sea?'．調味：'+d.sea.map(sname).join('、'):''}${d.opt?'．可加：'+Object.keys(d.opt).map(sname).join('、'):''}</p>${subs(d).map(t=>`<p class="tip">${esc(t)}</p>`).join('')}<ol class="st">${d.st.map(s=>`<li>${esc(s)}</li>`).join('')}</ol>${d.tip?`<p class="tip">${esc(d.tip)}</p>`:''}${isLeaf(d)?`<p class="warn">${LEAF}</p>`:''}<div class="row"><button class="sec" data-fav="${d.id}">${fav?'取消收藏':'收藏（更常抽到）'}</button><button class="sec" data-ban="${d.id}">${ban?'恢復這道':'不要再出現'}</button></div></div></details>`}).join('')||'<p class="vp">沒有符合的菜。</p>'}
+$('#filters').addEventListener('click',e=>{const b=e.target.closest('[data-f]');if(b){filt=b.dataset.f;renderLib()}});
+$('#q').addEventListener('input',renderLib);
+$('#lib').addEventListener('click',e=>{const f=e.target.closest('[data-fav]'),b=e.target.closest('[data-ban]');
+  const tog=(arr,id)=>arr.includes(id)?arr.filter(x=>x!==id):[...arr,id];
+  if(f){S.fav=tog(S.fav,f.dataset.fav);save();renderLib();reopen(f.dataset.fav)}
+  if(b){S.ban=tog(S.ban,b.dataset.ban);save();renderLib();reopen(b.dataset.ban)}});
+function reopen(id){const btn=$(`#lib [data-fav="${id}"]`);if(btn)btn.closest('details').open=true}
+
+/* ---------- 我的冰箱 ---------- */
+function renderFridge(){
+  $('#ings').innerHTML=ING.map(i=>`<button data-ing="${i.id}" aria-pressed="${S.have.includes(i.id)}">${i.n}</button>`).join('')+
+    S.customIng.map(i=>`<button data-ing="${i.id}" aria-pressed="${S.have.includes(i.id)}">${esc(i.n)}<span class="x" aria-label="刪除">×</span></button>`).join('');
+  $('#seas').innerHTML=SEA.map(x=>`<button data-sea="${x.id}" aria-pressed="${S.sea.includes(x.id)}">${x.n}</button>`).join('')+
+    S.seaCustom.map((n,i)=>`<button data-csea="${i}" aria-pressed="true">${esc(n)}<span class="x" aria-label="刪除">×</span></button>`).join('');
+  const h=[...S.hist].reverse().slice(0,14);
+  $('#hist').innerHTML=h.length?h.map(x=>{const d=new Date(x.d+'T00:00');return `<li><small>${md(d)} 週${WK[d.getDay()]}</small>${[x.m,x.s1,x.s2].map(id=>byId[id]?esc(byId[id].n):'').filter(Boolean).join('、')}</li>`}).join(''):'<li style="color:var(--mute)">按下「就決定這個」後，會記在這裡。</li>'}
+$('#ings').addEventListener('click',e=>{const b=e.target.closest('[data-ing]');if(!b)return;const id=b.dataset.ing;
+  if(e.target.closest('.x')){S.customIng=S.customIng.filter(i=>i.id!==id);S.have=S.have.filter(x=>x!==id);rebuild();save();renderFridge();toast('已刪除');return}
+  S.have=S.have.includes(id)?S.have.filter(x=>x!==id):[...S.have,id];save();renderFridge()});
+$('#seas').addEventListener('click',e=>{const b=e.target.closest('[data-sea]'),c=e.target.closest('[data-csea]');
+  if(b){const id=b.dataset.sea;S.sea=S.sea.includes(id)?S.sea.filter(x=>x!==id):[...S.sea,id];save();renderFridge()}
+  if(c&&e.target.closest('.x')){S.seaCustom.splice(+c.dataset.csea,1);save();renderFridge()}});
+$('#addSea').addEventListener('submit',e=>{e.preventDefault();const n=$('#seaName').value.trim();if(!n)return;
+  if(SEA.some(x=>x.n===n)||S.seaCustom.includes(n)){toast('已經有了');return}
+  S.seaCustom.push(n);$('#seaName').value='';save();renderFridge();toast('加好了')});
+$('#addIng').addEventListener('submit',e=>{e.preventDefault();const n=$('#ingName').value.trim();if(!n)return;
+  if([...ING,...S.customIng].some(i=>i.n===n)){toast('已經有這個食材了');return}
+  const id='c'+Date.now().toString(36);const cat=$('#ingCat').value;
+  S.customIng.push({id,n,cat});S.have.push(id);rebuild();save();$('#ingName').value='';renderFridge();
+  toast(`加好了，多了 ${CATS[cat].tpl(n).length} 道菜可以抽`)});
+$('#askClaude').addEventListener('click',()=>{const names=S.customIng.map(i=>i.n).join('、');
+  const t=names?`我在「明天帶什麼」便當 App 新增了：${names}。請幫我每樣各寫 3～4 道適合前一晚煮、隔天電鍋蒸的便當菜，加進菜色庫。`:'我買了＿＿＿，請幫我寫 3～4 道適合前一晚煮、隔天電鍋蒸的便當菜，加進「明天帶什麼」的菜色庫。';
+  const box=$('#askText');box.textContent=t;box.hidden=false;
+  navigator.clipboard.writeText(t).then(()=>toast('已複製，貼給 Claude 就好')).catch(()=>toast('請長按下面的文字複製'))});
+$('#login').addEventListener('click',()=>{$('#syncMsg').textContent='Google 同步還在準備中，接好後就能登入。現在的資料先存在這支手機裡。'});
+
+/* ---------- 切換分頁 ---------- */
+function go(v){document.querySelectorAll('.view').forEach(s=>s.hidden=s.id!=='v-'+v);
+  document.querySelectorAll('nav button').forEach(b=>{if(b.dataset.v===v)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
+  ({today:renderToday,week:renderWeek,lib:renderLib,fridge:renderFridge})[v]();scrollTo(0,0)}
+document.querySelector('nav').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(b)go(b.dataset.v)});
+renderToday();renderFridge();
+if('serviceWorker' in navigator&&location.protocol==='https:'&&/github\.io$/.test(location.hostname)){try{navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}}
+}
+</script>
+</body>
+</html>
