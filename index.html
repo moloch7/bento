@@ -62,6 +62,7 @@ header svg{display:block;margin-top:2px}
 .sum b{color:var(--ink)}
 .tips{background:var(--card);border:2px dashed var(--line);border-radius:12px;padding:8px 14px;margin:12px 0 4px;font-size:15px}
 .tips p{margin:4px 0}.tips b{color:var(--tomato);margin-right:6px}
+.slot.xx.half{grid-column:auto;transform:rotate(-1.4deg)}
 .slot.xx{grid-column:1 / 3;background:#d6e9f8;transform:rotate(.8deg)}.slot.xx .tape{background:#f2c14e;transform:rotate(-3deg)}
 .dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:4px;vertical-align:1px}
 .acts{display:flex;gap:12px;margin:16px 0 6px}
@@ -190,6 +191,7 @@ header svg{display:block;margin-top:2px}
     <label class="rl" for="mustSel">每份便當一定要有</label>
     <select id="mustSel"></select>
     <div class="rr" role="radiogroup" aria-label="怎麼放">
+      <label class="chk"><input type="radio" name="mm" value="side"> 取代一道配菜（主菜＋它＋一道蔬菜）</label>
       <label class="chk"><input type="radio" name="mm" value="in"> 其中一道菜有它就好</label>
       <label class="chk"><input type="radio" name="mm" value="extra"> 另外多加一道（變成四道菜）</label>
     </div>
@@ -320,8 +322,8 @@ const sname=id=>(SEA.find(x=>x.id===id)||{n:id}).n;
 const LEAF='葉菜蒸過容易變黃：燙或炒到剛軟就起鍋、拌點油，裝在最上層。顏色會暗一點，但味道還好。想漂亮就換成高麗菜或花椰菜。';
 const WK=['日','一','二','三','四','五','六'];
 const KEY='bento-v1';
-let S={have:ING.filter(i=>i.def).map(i=>i.id),fav:[],ban:[],hist:[],must:'egg',mustMode:'in',showOut:true,sea:SEA.map(x=>x.id),seaCustom:[],customIng:[],cur:null,lock:{},week:null,weekAll:false};
-try{const x=JSON.parse(localStorage.getItem(KEY));if(x&&typeof x==='object')S={...S,...x}}catch(e){}
+let S={have:ING.filter(i=>i.def).map(i=>i.id),fav:[],ban:[],hist:[],must:'egg',mustMode:'side',mv:2,showOut:true,sea:SEA.map(x=>x.id),seaCustom:[],customIng:[],cur:null,lock:{},week:null,weekAll:false};
+try{const x=JSON.parse(localStorage.getItem(KEY));if(x&&typeof x==='object'){S={...S,...x};if(x.mv!==2){S.mustMode='side';S.mv=2;S.cur=null;S.lock={}}}}catch(e){}
 rebuild();
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 const $=s=>document.querySelector(s);
@@ -345,10 +347,15 @@ function chooseSide(all,color,excl,used){
   return null}
 const recent=n=>S.hist.slice(-n).map(h=>h.m);
 const SL=['m','s1','s2','x'];
+const isProt=id=>['egg','tofu','fish','shrimp','mince','thigh','breast','pork','dougan'].includes(id)||S.customIng.some(c=>c.id===id&&['meat','sea','soy'].includes(c.cat));
+const VEG=['cab','leaf','mush','carrot','onion','tomato','broc','corn','bean','pepper','pumpkin','zucchini','edamame'];
+const withVeg=d=>d.ing.some(i=>VEG.includes(i)||S.customIng.some(c=>c.id===i&&(c.cat==='dark'||c.cat==='light')));
 function build(all,avoid,keep={},excl=[]){
   const must=S.must&&(all||S.have.includes(S.must))?S.must:null;
-  const extra=!!must&&S.mustMode==='extra';
+  const side=!!must&&S.mustMode==='side';
+  const extra=!!must&&(S.mustMode==='extra'||side);
   const has=d=>!!(d&&must&&d.ing.includes(must));
+  const noMust=extra?D.filter(has).map(d=>d.id):[];
   const pool=(t,f)=>D.filter(d=>(!t||d.t===t)&&ok(d,all)&&!excl.includes(d.id)&&f(d));
   const pickAv=p=>{const q=p.filter(d=>!avoid.includes(d.id));return weighted(q.length?q:p)};
   let m=keep.m?byId[keep.m]:null;
@@ -357,15 +364,15 @@ function build(all,avoid,keep={},excl=[]){
     if(mw.length&&(!sw.length||Math.random()<.5))m=pickAv(mw)}
   if(!m)m=chooseMain(all,avoid.concat(excl),extra?d=>!has(d):()=>true);
   const used=m?[...m.ing]:[];
-  let s1=keep.s1?byId[keep.s1]:chooseSide(all,'dark',excl,used);
+  let s1=keep.s1?byId[keep.s1]:chooseSide(all,side&&Math.random()<.4?'light':'dark',excl.concat(noMust),used);
   if(s1)used.push(...s1.ing);
-  let s2=keep.s2?byId[keep.s2]:chooseSide(all,'light',excl.concat(s1?[s1.id]:[]),used);
+  let s2=side?null:keep.s2?byId[keep.s2]:chooseSide(all,'light',excl.concat(noMust,s1?[s1.id]:[]),used);
   if(must&&!extra&&![m,s1,s2].some(has)){
     for(const k of ['s1','s2']){if(keep[k])continue;const other=k==='s1'?s2:s1;const p=pool('s',d=>has(d)&&d!==other);if(!p.length)continue;
       const c=p.filter(d=>d.c===(k==='s1'?'dark':'light'));const pk=weighted(c.length?c:p);if(k==='s1')s1=pk;else s2=pk;break}
     if(![m,s1,s2].some(has)&&!keep.m){const p=pool('m',has);if(p.length)m=pickAv(p)}}
   let x=null;
-  if(extra){x=keep.x?byId[keep.x]:null;if(!x){const ids=[m,s1,s2].filter(Boolean).map(d=>d.id);const p=pool(null,d=>has(d)&&!ids.includes(d.id));x=p.length?pickAv(p):null}}
+  if(extra){x=keep.x?byId[keep.x]:null;if(!x){const ids=[m,s1,s2].filter(Boolean).map(d=>d.id);const p=pool(null,d=>has(d)&&!ids.includes(d.id));const vg=p.filter(withVeg);x=p.length?pickAv([...p,...vg,...vg]):null}}
   return{m:m?m.id:null,s1:s1?s1.id:null,s2:s2?s2.id:null,x:x?x.id:null}}
 
 /* ---------- 明天便當 ---------- */
@@ -375,19 +382,20 @@ function renderToday(){
   $('#dayTitle').textContent=diff===1?'明天的便當':`週${WK[target.getDay()]}的便當`;
   $('#dayNote').textContent='今晚煮好冰起來';
   $('#hdate').textContent=`${target.getMonth()+1} 月 ${target.getDate()} 日　星期${WK[target.getDay()]}`;
-  if(S.cur&&(S.must&&S.mustMode==='extra'&&S.have.includes(S.must))!==!!S.cur.x)S.cur=null;
+  const mOn=!!(S.must&&S.have.includes(S.must)),sideM=mOn&&S.mustMode==='side',wantX=mOn&&(S.mustMode==='extra'||sideM);
+  if(S.cur&&(wantX!==!!S.cur.x||(sideM&&S.cur.s2)))S.cur=null;
   if(S.cur&&SL.some(k=>S.cur[k]&&!byId[S.cur[k]]))S.cur=null;
   if(!S.cur||!S.cur.m)S.cur=build(false,recent(3));
   const c=S.cur;
   const slot=(k,label,cls)=>{const d=byId[c[k]];return `<div class="slot ${cls}"><span class="tape" aria-hidden="true"></span><span class="tag">${label}</span><b>${d?esc(d.n):'沒有可用的菜'}</b><span class="meta">${d?d.min+' 分鐘'+(isLeaf(d)?'．蒸了會變色':''):'到「我的冰箱」多點亮一些食材'}</span>${d?`<div class="sb"><button data-swap="${k}">換一道</button><button data-lock="${k}" aria-pressed="${!!S.lock[k]}">${S.lock[k]?'已鎖定':'鎖定'}</button></div>`:''}</div>`};
   const s1=byId[c.s1],s2=byId[c.s2];
-  $('#box').innerHTML=`${slot('m','主菜．蛋白質','m')}${slot('s1',s1&&s1.c==='light'?'淺色蔬菜':'深色蔬菜',s1?s1.c:'dark')}${slot('s2',s2&&s2.c==='dark'?'深色蔬菜':'淺色蔬菜',s2?s2.c:'light')}${c.x?slot('x',`固定菜．${esc(iname[S.must]||'')}`,'xx'):''}`;
+  $('#box').innerHTML=`${slot('m','主菜．蛋白質','m')}${slot('s1',sideM?'蔬菜':s1&&s1.c==='light'?'淺色蔬菜':'深色蔬菜',s1?s1.c:'dark')}${sideM?'':slot('s2',s2&&s2.c==='dark'?'深色蔬菜':'淺色蔬菜',s2?s2.c:'light')}${c.x?slot('x',`固定菜．${esc(iname[S.must]||'')}`,sideM?'xx half':'xx'):''}`;
   const ds=[c.m,c.s1,c.s2,c.x].map(i=>byId[i]).filter(Boolean);
   const total=ds.reduce((a,d)=>a+d.min,0);
   const cols=ds.filter(d=>d.t==='s').map(d=>d.c);
   const has=x=>cols.includes(x);
-  $('#sum').innerHTML=`<span>＋白飯．做菜約 <b>${total} 分鐘</b></span><span><i class="dot" style="background:#e8e6dc;border:1px solid #bbb"></i>白飯</span><span><i class="dot" style="background:#e0a66b"></i>蛋白質</span><span><i class="dot" style="background:${has('dark')?'#4f9a5e':'#ccc'}"></i>深色蔬菜${has('dark')?'':'（缺）'}</span><span><i class="dot" style="background:${has('light')?'#e0c14a':'#ccc'}"></i>淺色蔬菜</span>`;
-  $('#tips').innerHTML=`<p><b>裝盒口訣</b>飯約一個拳頭．蔬菜跟飯一樣多．主菜約一個掌心</p>${S.showOut?'<p><b>便當以外</b>每餐水果一個拳頭．早晚各一杯奶．堅果種子一茶匙</p>':''}`;
+  $('#sum').innerHTML=`<span>＋白飯．做菜約 <b>${total} 分鐘</b></span><span><i class="dot" style="background:#e8e6dc;border:1px solid #bbb"></i>白飯</span><span><i class="dot" style="background:#e0a66b"></i>蛋白質</span>${sideM?'<span><i class="dot" style="background:#4f9a5e"></i>蔬菜</span><span><i class="dot" style="background:#f2c14e"></i>蛋</span>':`<span><i class="dot" style="background:${has('dark')?'#4f9a5e':'#ccc'}"></i>深色蔬菜${has('dark')?'':'（缺）'}</span><span><i class="dot" style="background:${has('light')?'#e0c14a':'#ccc'}"></i>淺色蔬菜</span>`}`;
+  $('#tips').innerHTML=`<p><b>裝盒口訣</b>飯約一個拳頭．${sideM?'蔬菜只有一道，這格裝滿一點，跟飯一樣多':'蔬菜跟飯一樣多'}．${wantX&&isProt(S.must)?`主菜加${S.must==='egg'?'蛋':esc(iname[S.must]||'')}合起來約一個掌心`:'主菜約一個掌心'}</p>${S.showOut?'<p><b>便當以外</b>每餐水果一個拳頭．早晚各一杯奶．堅果種子一茶匙</p>':''}`;
   const mustOff=S.must&&!S.have.includes(S.must)?`<p class="hint">冰箱裡現在沒有「${esc(iname[S.must]||'')}」，「一定要有」的規則先暫停。</p>`:'';
   const darkPool=D.filter(d=>d.t==='s'&&d.c==='dark'&&ok(d,false));
   $('#todayHint').innerHTML=mustOff+(darkPool.length&&darkPool.every(isLeaf)?`<p class="hint">現在深色蔬菜只有葉菜可選。下次可以順手買<b>紅蘿蔔</b>或<b>花椰菜</b>，很耐蒸、顏色也不太會變，菜色會多很多。</p>`:'');
@@ -493,7 +501,7 @@ $('#askClaude').addEventListener('click',()=>{const names=S.customIng.map(i=>i.n
   const box=$('#askText');box.textContent=t;box.hidden=false;
   navigator.clipboard.writeText(t).then(()=>toast('已複製，貼給 Claude 就好')).catch(()=>toast('請長按下面的文字複製'))});
 $('#mustSel').addEventListener('change',e=>{S.must=e.target.value||null;S.cur=null;S.lock={};S.done=[];save();renderFridge();toast(S.must?`之後每份便當都會有${iname[S.must]}`:'已取消固定規則')});
-document.querySelectorAll('input[name=mm]').forEach(r=>r.addEventListener('change',()=>{S.mustMode=r.value;S.cur=null;S.lock={};S.done=[];save();toast(r.value==='extra'?'改成另外多加一道':'改成其中一道有它就好')}));
+document.querySelectorAll('input[name=mm]').forEach(r=>r.addEventListener('change',()=>{S.mustMode=r.value;S.cur=null;S.lock={};S.done=[];save();toast({side:'改成取代一道配菜',extra:'改成另外多加一道',in:'改成其中一道有它就好'}[r.value])}));
 $('#showOut').addEventListener('change',e=>{S.showOut=e.target.checked;save()});
 $('#login').addEventListener('click',()=>{$('#syncMsg').textContent='Google 同步還在準備中，接好後就能登入。現在的資料先存在這支手機裡。'});
 
