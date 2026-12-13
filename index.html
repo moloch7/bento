@@ -206,11 +206,13 @@ header svg{display:block;margin-top:2px}
 .mini .col{gap:4px}
 .mini>div,.mini .col>div{position:relative;border:1.5px solid #3a3127;border-radius:8px 4px 9px 3px;overflow:hidden;min-height:0}
 .mini svg{position:absolute;inset:0;width:100%;height:100%}
+.dphoto[hidden]{display:none}
 .dphoto{width:100%;border-radius:10px;border:2px solid var(--ink);display:block;margin-top:8px;transform:rotate(-.6deg)}
 .dnames{font-size:15px;margin:8px 0 6px}
 .dnote{width:100%;min-height:44px;font-size:16px;border:1.5px dashed var(--line);border-radius:10px;padding:8px 10px;background:transparent;font-family:inherit;color:var(--ink)}
 .drow{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
 .drow button,.drow label{min-height:40px;font-size:14px;padding:0 12px;border-radius:10px;border:2px solid var(--ink);background:var(--card);color:var(--ink);font-weight:700;display:inline-flex;align-items:center;cursor:pointer}
+.drow .ddel{margin-left:auto;border-color:var(--mute);color:var(--mute);font-weight:400}.drow .ddel.sure{border-color:#c0392b;color:#fff;background:#c0392b;font-weight:700}
 .drow input[type=file]{position:absolute;width:1px;height:1px;opacity:0}
 .newstamp{position:fixed;left:50%;top:40%;transform:translate(-50%,-50%) scale(.3) rotate(-30deg);opacity:0;transition:.35s cubic-bezier(.2,1.6,.4,1);z-index:20;pointer-events:none;text-align:center}
 .newstamp.on{opacity:1;transform:translate(-50%,-50%) scale(1) rotate(-8deg)}
@@ -804,7 +806,7 @@ function renderDiary(){
   $('#dsum').textContent=st.n?`已經帶了 ${st.n} 個便當，吃過 ${st.u} 道不同的菜，最長連續 ${st.st} 個工作天。`:'按「就決定這個」之後，每天的便當會記在這裡，也可以加照片、寫一句話。';
   $('#stamps').innerHTML=STAMPS.map(t=>{const on=own.includes(t.id);return `<div class="stp${on?'':' no'}">${stampSvg(t,on)}<span>${t.l}${on?'':`<br>還差 ${t.v-Math.min(st[t.k],t.v)}`}</span></div>`}).join('');
   const hs=[...S.hist].reverse().slice(0,60);
-  $('#dlist').innerHTML=hs.length?hs.map(h=>{const d=new Date(h.d+'T00:00');return `<article class="dcard" data-d="${h.d}"><h3>${d.getMonth()+1} 月 ${d.getDate()} 日<small>星期${WK[d.getDay()]}</small></h3>${miniBox(h)}<p class="dnames">${dishesOf(h).map(x=>esc(x.n)).join('．')}</p><img class="dphoto" alt="這天的便當照片" hidden><input class="dnote" maxlength="60" placeholder="寫一句話，例如：今天的魚好香" value="${esc(h.note||'')}" aria-label="這天的一句話"><div class="drow"><label>${h.ph?'換照片':'加照片'}<input type="file" accept="image/*" data-ph="${h.d}"></label>${h.ph?`<button data-delph="${h.d}">刪除照片</button>`:''}</div></article>`}).join(''):'<p class="vp">還沒有紀錄。</p>';
+  $('#dlist').innerHTML=hs.length?hs.map(h=>{const d=new Date(h.d+'T00:00');return `<article class="dcard" data-d="${h.d}"><h3>${d.getMonth()+1} 月 ${d.getDate()} 日<small>星期${WK[d.getDay()]}</small></h3>${miniBox(h)}<p class="dnames">${dishesOf(h).map(x=>esc(x.n)).join('．')}</p><img class="dphoto" alt="這天的便當照片" hidden><input class="dnote" maxlength="60" placeholder="寫一句話，例如：今天的魚好香" value="${esc(h.note||'')}" aria-label="這天的一句話"><div class="drow"><label>${h.ph?'換照片':'加照片'}<input type="file" accept="image/*" data-ph="${h.d}"></label>${h.ph?`<button data-delph="${h.d}">刪除照片</button>`:''}<button class="ddel" data-deld="${h.d}">這天沒帶，刪掉</button></div></article>`}).join(''):'<p class="vp">還沒有紀錄。</p>';
   hs.filter(h=>h.ph).forEach(h=>IDB.get('ph-'+h.d).then(v=>{if(v)showPh(h.d,v);else Sync.getPhoto(h.d)}))}
 function showPh(day,v){const img=document.querySelector(`.dcard[data-d="${day}"] .dphoto`);if(img){img.src=v;img.hidden=false}}
 function shrink(file){return new Promise((res,rej)=>{const fr=new FileReader();fr.onload=()=>{const im=new Image();im.onload=()=>{const m=720,k=Math.min(1,m/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*k|0;c.height=im.height*k|0;c.getContext('2d').drawImage(im,0,0,c.width,c.height);res(c.toDataURL('image/jpeg',.72))};im.onerror=rej;im.src=fr.result};fr.onerror=rej;fr.readAsDataURL(file)})}
@@ -813,7 +815,12 @@ $('#dlist').addEventListener('change',async e=>{
   if(f&&f.files[0]){const day=f.dataset.ph;try{const v=await shrink(f.files[0]);await IDB.put('ph-'+day,v);const h=S.hist.find(x=>x.d===day);const before=earned();if(h)h.ph=1;save();Sync.putPhoto(day,v);renderDiary();
       const got=STAMPS.filter(t=>!before.includes(t.id)&&earned().includes(t.id));got.length?showStamp(got[0]):toast('照片貼好了')}catch(err){toast('這張照片讀不進來，換一張試試')}return}
   const n=e.target.closest('.dnote');if(n){const day=n.closest('.dcard').dataset.d;const h=S.hist.find(x=>x.d===day);if(h){h.note=n.value.trim();save();toast('寫好了')}}});
-$('#dlist').addEventListener('click',e=>{const b=e.target.closest('[data-delph]');if(!b)return;const day=b.dataset.delph;IDB.del('ph-'+day);const h=S.hist.find(x=>x.d===day);if(h)delete h.ph;save();Sync.delPhoto(day);renderDiary();toast('照片刪掉了')});
+$('#dlist').addEventListener('click',e=>{const dd=e.target.closest('[data-deld]');
+  if(dd){const day=dd.dataset.deld;
+    if(!dd.classList.contains('sure')){dd.classList.add('sure');dd.textContent='確定刪掉這天？再按一次';clearTimeout(dd._t);dd._t=setTimeout(()=>{dd.classList.remove('sure');dd.textContent='這天沒帶，刪掉'},3500);return}
+    const h=S.hist.find(x=>x.d===day);if(h&&h.ph){IDB.del('ph-'+day);Sync.delPhoto(day)}
+    S.hist=S.hist.filter(x=>x.d!==day);save();renderDiary();toast('這天的紀錄刪掉了');return}
+  const b=e.target.closest('[data-delph]');if(!b)return;const day=b.dataset.delph;IDB.del('ph-'+day);const h=S.hist.find(x=>x.d===day);if(h)delete h.ph;save();Sync.delPhoto(day);renderDiary();toast('照片刪掉了')});
 
 function go(v){document.querySelectorAll('.view').forEach(s=>s.hidden=s.id!=='v-'+v);
   document.querySelectorAll('nav button').forEach(b=>{if(b.dataset.v===v)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
