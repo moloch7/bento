@@ -60,6 +60,9 @@ header svg{display:block;margin-top:2px}
 .sb button[aria-pressed=true]{background:#3a3127;color:#fff;border-color:#3a3127}
 .sum{display:flex;flex-wrap:wrap;gap:6px 14px;margin:20px 0 4px;font-size:15px;color:var(--mute)}
 .sum b{color:var(--ink)}
+.tips{background:var(--card);border:2px dashed var(--line);border-radius:12px;padding:8px 14px;margin:12px 0 4px;font-size:15px}
+.tips p{margin:4px 0}.tips b{color:var(--tomato);margin-right:6px}
+.slot.xx{grid-column:1 / 3;background:#d6e9f8;transform:rotate(.8deg)}.slot.xx .tape{background:#f2c14e;transform:rotate(-3deg)}
 .dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:4px;vertical-align:1px}
 .acts{display:flex;gap:12px;margin:16px 0 6px}
 .acts button{flex:1;font-size:18px}
@@ -72,6 +75,7 @@ header svg{display:block;margin-top:2px}
   <div class="day"><h2 id="dayTitle">明天的便當</h2><span id="dayNote"></span></div>
   <div class="box" id="box"></div>
   <div class="sum" id="sum"></div>
+  <div class="tips" id="tips"></div>
   <div class="acts"><button class="sec" id="reroll">全部重抽</button><button class="pri" id="decide">就決定這個</button></div>
   <div id="todayHint"></div>
 
@@ -158,6 +162,10 @@ header svg{display:block;margin-top:2px}
 .hist small{color:var(--mute);margin-right:8px}
 .add{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 6px}.add select{min-height:44px;font-size:16px;border:1px solid var(--line);border-radius:12px;padding:0 10px;background:var(--bg)}.add input{flex:1 1 150px;min-height:44px;font-size:16px;border:1px solid var(--line);border-radius:12px;padding:0 14px;background:var(--bg)}
 .ings .x{margin-left:6px;opacity:.6;font-weight:400}
+.rule{background:var(--main);padding:18px 16px 12px;transform:rotate(-.6deg);box-shadow:0 8px 14px -10px #0006}
+.rule select{width:100%;min-height:44px;font-size:16px;border:2px solid var(--ink);border-radius:12px;padding:0 10px;background:var(--card);margin:6px 0 8px}
+.rl{font-weight:700;font-size:17px}
+.rule .chk{font-size:16px}.rule input{width:20px;height:20px;accent-color:var(--tomato)}
 .sync{background:var(--dark);color:var(--ink);padding:20px 16px 16px;margin:26px 0;transform:rotate(.8deg);box-shadow:0 8px 14px -10px #0006}
 .sync h3{font-size:21px;font-weight:700}
 .sync p{margin:6px 0 12px;font-size:14px;opacity:.9}
@@ -177,6 +185,16 @@ header svg{display:block;margin-top:2px}
   <div class="ings" id="seas"></div>
   <form class="add" id="addSea"><input id="seaName" maxlength="12" placeholder="新增調味料，例如：鹽麴" aria-label="新增調味料"><button class="sec" type="submit">新增</button></form>
   <p class="vp" style="font-size:14px">自己新增的調味料會記在這裡。想要有用到它的菜，跟 Claude 說一聲，就能寫進菜色庫。</p>
+  <h3 class="sub">我的固定規則</h3>
+  <div class="rule">
+    <label class="rl" for="mustSel">每份便當一定要有</label>
+    <select id="mustSel"></select>
+    <div class="rr" role="radiogroup" aria-label="怎麼放">
+      <label class="chk"><input type="radio" name="mm" value="in"> 其中一道菜有它就好</label>
+      <label class="chk"><input type="radio" name="mm" value="extra"> 另外多加一道（變成四道菜）</label>
+    </div>
+    <label class="chk"><input type="checkbox" id="showOut"> 顯示「便當以外」的提醒（水果、奶、堅果）</label>
+  </div>
   <div class="sync"><h3>Google 登入同步</h3><p id="syncMsg">登入後，手機和電腦看到的冰箱、收藏、紀錄都會一樣。</p><button id="login">用 Google 登入</button></div>
   <h3 class="sub">最近帶過的便當</h3>
   <ul class="hist" id="hist"></ul>
@@ -302,7 +320,7 @@ const sname=id=>(SEA.find(x=>x.id===id)||{n:id}).n;
 const LEAF='葉菜蒸過容易變黃：燙或炒到剛軟就起鍋、拌點油，裝在最上層。顏色會暗一點，但味道還好。想漂亮就換成高麗菜或花椰菜。';
 const WK=['日','一','二','三','四','五','六'];
 const KEY='bento-v1';
-let S={have:ING.filter(i=>i.def).map(i=>i.id),fav:[],ban:[],hist:[],sea:SEA.map(x=>x.id),seaCustom:[],customIng:[],cur:null,lock:{},week:null,weekAll:false};
+let S={have:ING.filter(i=>i.def).map(i=>i.id),fav:[],ban:[],hist:[],must:'egg',mustMode:'in',showOut:true,sea:SEA.map(x=>x.id),seaCustom:[],customIng:[],cur:null,lock:{},week:null,weekAll:false};
 try{const x=JSON.parse(localStorage.getItem(KEY));if(x&&typeof x==='object')S={...S,...x}}catch(e){}
 rebuild();
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
@@ -319,20 +337,36 @@ function nextWorkday(from){const d=new Date(from);d.setDate(d.getDate()+1);while
 const ok=(d,all)=>!S.ban.includes(d.id)&&d.ing.every(i=>all||S.have.includes(i))&&(d.sea||[]).every(x=>S.sea.includes(x));
 const subs=d=>Object.entries(d.opt||{}).filter(([k,v])=>v&&!S.sea.includes(k)).map(([k,v])=>v);
 const weighted=a=>pick(a.flatMap(d=>S.fav.includes(d.id)?[d,d]:[d]));
-function chooseMain(all,avoid){const p=D.filter(d=>d.t==='m'&&ok(d,all));const q=p.filter(d=>!avoid.includes(d.id));return q.length?weighted(q):p.length?weighted(p):null}
+function chooseMain(all,avoid,f=()=>true){let p=D.filter(d=>d.t==='m'&&ok(d,all));if(p.some(f))p=p.filter(f);const q=p.filter(d=>!avoid.includes(d.id));return q.length?weighted(q):p.length?weighted(p):null}
 function chooseSide(all,color,excl,used){
   const p=D.filter(d=>d.t==='s'&&ok(d,all)&&!excl.includes(d.id));
   const fresh=d=>!d.ing.some(i=>used.includes(i));
   for(const t of [p.filter(d=>d.c===color&&fresh(d)),p.filter(d=>d.c===color),p.filter(fresh),p])if(t.length)return weighted(t);
   return null}
 const recent=n=>S.hist.slice(-n).map(h=>h.m);
+const SL=['m','s1','s2','x'];
 function build(all,avoid,keep={},excl=[]){
-  const m=keep.m?byId[keep.m]:chooseMain(all,avoid.concat(excl));
+  const must=S.must&&(all||S.have.includes(S.must))?S.must:null;
+  const extra=!!must&&S.mustMode==='extra';
+  const has=d=>!!(d&&must&&d.ing.includes(must));
+  const pool=(t,f)=>D.filter(d=>(!t||d.t===t)&&ok(d,all)&&!excl.includes(d.id)&&f(d));
+  const pickAv=p=>{const q=p.filter(d=>!avoid.includes(d.id));return weighted(q.length?q:p)};
+  let m=keep.m?byId[keep.m]:null;
+  if(!m&&must&&!extra&&!has(byId[keep.s1])&&!has(byId[keep.s2])){
+    const mw=pool('m',has),sw=pool('s',has);
+    if(mw.length&&(!sw.length||Math.random()<.5))m=pickAv(mw)}
+  if(!m)m=chooseMain(all,avoid.concat(excl),extra?d=>!has(d):()=>true);
   const used=m?[...m.ing]:[];
-  const s1=keep.s1?byId[keep.s1]:chooseSide(all,'dark',excl,used);
+  let s1=keep.s1?byId[keep.s1]:chooseSide(all,'dark',excl,used);
   if(s1)used.push(...s1.ing);
-  const s2=keep.s2?byId[keep.s2]:chooseSide(all,'light',excl.concat(s1?[s1.id]:[]),used);
-  return{m:m?m.id:null,s1:s1?s1.id:null,s2:s2?s2.id:null}}
+  let s2=keep.s2?byId[keep.s2]:chooseSide(all,'light',excl.concat(s1?[s1.id]:[]),used);
+  if(must&&!extra&&![m,s1,s2].some(has)){
+    for(const k of ['s1','s2']){if(keep[k])continue;const other=k==='s1'?s2:s1;const p=pool('s',d=>has(d)&&d!==other);if(!p.length)continue;
+      const c=p.filter(d=>d.c===(k==='s1'?'dark':'light'));const pk=weighted(c.length?c:p);if(k==='s1')s1=pk;else s2=pk;break}
+    if(![m,s1,s2].some(has)&&!keep.m){const p=pool('m',has);if(p.length)m=pickAv(p)}}
+  let x=null;
+  if(extra){x=keep.x?byId[keep.x]:null;if(!x){const ids=[m,s1,s2].filter(Boolean).map(d=>d.id);const p=pool(null,d=>has(d)&&!ids.includes(d.id));x=p.length?pickAv(p):null}}
+  return{m:m?m.id:null,s1:s1?s1.id:null,s2:s2?s2.id:null,x:x?x.id:null}}
 
 /* ---------- 明天便當 ---------- */
 function renderToday(){
@@ -341,19 +375,22 @@ function renderToday(){
   $('#dayTitle').textContent=diff===1?'明天的便當':`週${WK[target.getDay()]}的便當`;
   $('#dayNote').textContent='今晚煮好冰起來';
   $('#hdate').textContent=`${target.getMonth()+1} 月 ${target.getDate()} 日　星期${WK[target.getDay()]}`;
-  if(S.cur&&['m','s1','s2'].some(k=>S.cur[k]&&!byId[S.cur[k]]))S.cur=null;
+  if(S.cur&&(S.must&&S.mustMode==='extra'&&S.have.includes(S.must))!==!!S.cur.x)S.cur=null;
+  if(S.cur&&SL.some(k=>S.cur[k]&&!byId[S.cur[k]]))S.cur=null;
   if(!S.cur||!S.cur.m)S.cur=build(false,recent(3));
   const c=S.cur;
   const slot=(k,label,cls)=>{const d=byId[c[k]];return `<div class="slot ${cls}"><span class="tape" aria-hidden="true"></span><span class="tag">${label}</span><b>${d?esc(d.n):'沒有可用的菜'}</b><span class="meta">${d?d.min+' 分鐘'+(isLeaf(d)?'．蒸了會變色':''):'到「我的冰箱」多點亮一些食材'}</span>${d?`<div class="sb"><button data-swap="${k}">換一道</button><button data-lock="${k}" aria-pressed="${!!S.lock[k]}">${S.lock[k]?'已鎖定':'鎖定'}</button></div>`:''}</div>`};
   const s1=byId[c.s1],s2=byId[c.s2];
-  $('#box').innerHTML=`${slot('m','主菜．蛋白質','m')}${slot('s1',s1&&s1.c==='light'?'淺色蔬菜':'深色蔬菜',s1?s1.c:'dark')}${slot('s2',s2&&s2.c==='dark'?'深色蔬菜':'淺色蔬菜',s2?s2.c:'light')}`;
-  const ds=[c.m,c.s1,c.s2].map(i=>byId[i]).filter(Boolean);
+  $('#box').innerHTML=`${slot('m','主菜．蛋白質','m')}${slot('s1',s1&&s1.c==='light'?'淺色蔬菜':'深色蔬菜',s1?s1.c:'dark')}${slot('s2',s2&&s2.c==='dark'?'深色蔬菜':'淺色蔬菜',s2?s2.c:'light')}${c.x?slot('x',`固定菜．${esc(iname[S.must]||'')}`,'xx'):''}`;
+  const ds=[c.m,c.s1,c.s2,c.x].map(i=>byId[i]).filter(Boolean);
   const total=ds.reduce((a,d)=>a+d.min,0);
   const cols=ds.filter(d=>d.t==='s').map(d=>d.c);
   const has=x=>cols.includes(x);
   $('#sum').innerHTML=`<span>＋白飯．做菜約 <b>${total} 分鐘</b></span><span><i class="dot" style="background:#e8e6dc;border:1px solid #bbb"></i>白飯</span><span><i class="dot" style="background:#e0a66b"></i>蛋白質</span><span><i class="dot" style="background:${has('dark')?'#4f9a5e':'#ccc'}"></i>深色蔬菜${has('dark')?'':'（缺）'}</span><span><i class="dot" style="background:${has('light')?'#e0c14a':'#ccc'}"></i>淺色蔬菜</span>`;
+  $('#tips').innerHTML=`<p><b>裝盒口訣</b>飯約一個拳頭．蔬菜跟飯一樣多．主菜約一個掌心</p>${S.showOut?'<p><b>便當以外</b>每餐水果一個拳頭．早晚各一杯奶．堅果種子一茶匙</p>':''}`;
+  const mustOff=S.must&&!S.have.includes(S.must)?`<p class="hint">冰箱裡現在沒有「${esc(iname[S.must]||'')}」，「一定要有」的規則先暫停。</p>`:'';
   const darkPool=D.filter(d=>d.t==='s'&&d.c==='dark'&&ok(d,false));
-  $('#todayHint').innerHTML=darkPool.length&&darkPool.every(isLeaf)?`<p class="hint">現在深色蔬菜只有葉菜可選。下次可以順手買<b>紅蘿蔔</b>或<b>花椰菜</b>，很耐蒸、顏色也不太會變，菜色會多很多。</p>`:'';
+  $('#todayHint').innerHTML=mustOff+(darkPool.length&&darkPool.every(isLeaf)?`<p class="hint">現在深色蔬菜只有葉菜可選。下次可以順手買<b>紅蘿蔔</b>或<b>花椰菜</b>，很耐蒸、顏色也不太會變，菜色會多很多。</p>`:'');
   const sorted=[...ds].sort((a,b)=>b.min-a.min);
   const ck=(i,t,m)=>`<label><input type="checkbox" data-ck="${i}"${S.done&&S.done.includes(i)?' checked':''}><b>${t}</b>${m?`<small>${m}</small>`:''}</label>`;
   $('#flow').innerHTML=`<li>${ck('rice','洗米煮飯','約 40 分鐘')}<p class="st" style="padding:0;list-style:none">洗米下鍋，飯煮的同時開始做菜。</p></li>`+
@@ -370,7 +407,7 @@ $('#box').addEventListener('click',e=>{
     if(!n[k]||n[k]===old){toast('冰箱裡的食材只能變出這道了');return}
     S.cur=n;S.done=[];renderToday()}
   if(lk){const k=lk.dataset.lock;S.lock[k]=!S.lock[k];renderToday()}});
-$('#reroll').addEventListener('click',()=>{const keep={};for(const k of ['m','s1','s2'])if(S.lock[k]&&S.cur[k])keep[k]=S.cur[k];
+$('#reroll').addEventListener('click',()=>{const keep={};for(const k of SL)if(S.lock[k]&&S.cur[k])keep[k]=S.cur[k];
   const old=S.cur.m;S.cur=build(false,recent(3).concat(keep.m?[]:[old]),keep);S.done=[];renderToday()});
 $('#decide').addEventListener('click',()=>{const day=ymd(nextWorkday(new Date()));
   S.hist=S.hist.filter(h=>h.d!==day);S.hist.push({d:day,...S.cur});S.hist=S.hist.slice(-60);S.lock={};save();renderFridge();
@@ -382,9 +419,9 @@ function renderWeek(){
   const w=S.week;
   if(!w){$('#week').innerHTML='';$('#shop').innerHTML='';$('#mkWeek').textContent='排下一週';return}
   $('#mkWeek').textContent='整週重排';
-  $('#week').innerHTML=w.map((p,i)=>{const d=new Date(p.d+'T00:00');const m=byId[p.m],a=byId[p.s1],b=byId[p.s2];
-    return `<li><div class="d">週${WK[d.getDay()]}<small>${md(d)}</small></div><div class="n"><b>${m?esc(m.n):'—'}</b><span>${[a,b].filter(Boolean).map(x=>esc(x.n)).join('、')}</span></div><div class="b"><button class="sec" data-wre="${i}">換</button><button class="sec" data-wuse="${i}">當明天</button></div></li>`}).join('');
-  const need={};for(const p of w)for(const id of [p.m,p.s1,p.s2])if(byId[id])for(const i of byId[id].ing)need[i]=(need[i]||0)+1;
+  $('#week').innerHTML=w.map((p,i)=>{const d=new Date(p.d+'T00:00');const m=byId[p.m],a=byId[p.s1],b=byId[p.s2],xx=byId[p.x];
+    return `<li><div class="d">週${WK[d.getDay()]}<small>${md(d)}</small></div><div class="n"><b>${m?esc(m.n):'—'}</b><span>${[a,b,xx].filter(Boolean).map(x=>esc(x.n)).join('、')}</span></div><div class="b"><button class="sec" data-wre="${i}">換</button><button class="sec" data-wuse="${i}">當明天</button></div></li>`}).join('');
+  const need={};for(const p of w)for(const id of [p.m,p.s1,p.s2,p.x])if(byId[id])for(const i of byId[id].ing)need[i]=(need[i]||0)+1;
   const ids=Object.keys(need);const buy=ids.filter(i=>!S.have.includes(i)),home=ids.filter(i=>S.have.includes(i));
   const list=a=>a.map(i=>`${esc(iname[i]||'')}（${need[i]} 次）`).join('、')||'沒有';
   $('#shop').innerHTML=`<div class="shop"><h3>這週採買清單</h3><p class="buy">要買：${list(buy)}</p><p>家裡應該有，確認夠不夠：${list(home)}</p><div class="acts"><button class="sec" id="copyShop">複製清單</button></div></div>`}
@@ -399,7 +436,7 @@ $('#week').addEventListener('click',e=>{
   if(r){const i=+r.dataset.wre;const others=S.week.filter((_,j)=>j!==i).map(p=>p.m);const old=S.week[i];
     const p=build(!!S.weekAll,others.concat(recent(3)),{},[old.m,old.s1,old.s2]);
     S.week[i]={d:old.d,...(p.m?p:build(!!S.weekAll,others))};save();renderWeek()}
-  if(u){const p=S.week[+u.dataset.wuse];S.cur={m:p.m,s1:p.s1,s2:p.s2};S.lock={};save();go('today');toast('已換成這天的菜單')}});
+  if(u){const p=S.week[+u.dataset.wuse];S.cur={m:p.m,s1:p.s1,s2:p.s2,x:p.x||null};S.lock={};save();go('today');toast('已換成這天的菜單')}});
 $('#shop').addEventListener('click',e=>{if(!e.target.closest('#copyShop'))return;
   const t=$('#shop .buy').textContent+'\n'+$('#shop p:nth-of-type(2)').textContent;
   navigator.clipboard.writeText(t).then(()=>toast('已複製，可以貼到備忘錄')).catch(()=>toast('這裡不能複製，正式版就可以'))});
@@ -432,8 +469,11 @@ function renderFridge(){
     S.customIng.map(i=>`<button data-ing="${i.id}" aria-pressed="${S.have.includes(i.id)}">${esc(i.n)}<span class="x" aria-label="刪除">×</span></button>`).join('');
   $('#seas').innerHTML=SEA.map(x=>`<button data-sea="${x.id}" aria-pressed="${S.sea.includes(x.id)}">${x.n}</button>`).join('')+
     S.seaCustom.map((n,i)=>`<button data-csea="${i}" aria-pressed="true">${esc(n)}<span class="x" aria-label="刪除">×</span></button>`).join('');
+  $('#mustSel').innerHTML='<option value="">不指定</option>'+[...ING,...S.customIng].map(i=>`<option value="${esc(i.id)}"${S.must===i.id?' selected':''}>${esc(i.n)}</option>`).join('');
+  document.querySelectorAll('input[name=mm]').forEach(r=>{r.checked=r.value===S.mustMode;r.disabled=!S.must});
+  $('#showOut').checked=!!S.showOut;
   const h=[...S.hist].reverse().slice(0,14);
-  $('#hist').innerHTML=h.length?h.map(x=>{const d=new Date(x.d+'T00:00');return `<li><small>${md(d)} 週${WK[d.getDay()]}</small>${[x.m,x.s1,x.s2].map(id=>byId[id]?esc(byId[id].n):'').filter(Boolean).join('、')}</li>`}).join(''):'<li style="color:var(--mute)">按下「就決定這個」後，會記在這裡。</li>'}
+  $('#hist').innerHTML=h.length?h.map(x=>{const d=new Date(x.d+'T00:00');return `<li><small>${md(d)} 週${WK[d.getDay()]}</small>${[x.m,x.s1,x.s2,x.x].map(id=>byId[id]?esc(byId[id].n):'').filter(Boolean).join('、')}</li>`}).join(''):'<li style="color:var(--mute)">按下「就決定這個」後，會記在這裡。</li>'}
 $('#ings').addEventListener('click',e=>{const b=e.target.closest('[data-ing]');if(!b)return;const id=b.dataset.ing;
   if(e.target.closest('.x')){S.customIng=S.customIng.filter(i=>i.id!==id);S.have=S.have.filter(x=>x!==id);rebuild();save();renderFridge();toast('已刪除');return}
   S.have=S.have.includes(id)?S.have.filter(x=>x!==id):[...S.have,id];save();renderFridge()});
@@ -452,6 +492,9 @@ $('#askClaude').addEventListener('click',()=>{const names=S.customIng.map(i=>i.n
   const t=names?`我在「明天帶什麼」便當 App 新增了：${names}。請幫我每樣各寫 3～4 道適合前一晚煮、隔天電鍋蒸的便當菜，加進菜色庫。`:'我買了＿＿＿，請幫我寫 3～4 道適合前一晚煮、隔天電鍋蒸的便當菜，加進「明天帶什麼」的菜色庫。';
   const box=$('#askText');box.textContent=t;box.hidden=false;
   navigator.clipboard.writeText(t).then(()=>toast('已複製，貼給 Claude 就好')).catch(()=>toast('請長按下面的文字複製'))});
+$('#mustSel').addEventListener('change',e=>{S.must=e.target.value||null;S.cur=null;S.lock={};S.done=[];save();renderFridge();toast(S.must?`之後每份便當都會有${iname[S.must]}`:'已取消固定規則')});
+document.querySelectorAll('input[name=mm]').forEach(r=>r.addEventListener('change',()=>{S.mustMode=r.value;S.cur=null;S.lock={};S.done=[];save();toast(r.value==='extra'?'改成另外多加一道':'改成其中一道有它就好')}));
+$('#showOut').addEventListener('change',e=>{S.showOut=e.target.checked;save()});
 $('#login').addEventListener('click',()=>{$('#syncMsg').textContent='Google 同步還在準備中，接好後就能登入。現在的資料先存在這支手機裡。'});
 
 /* ---------- 切換分頁 ---------- */
