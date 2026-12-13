@@ -44,7 +44,18 @@ header svg{display:block;margin-top:2px}
 .day{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin:14px 0 16px;flex-wrap:wrap}
 .day h2{font-size:22px;font-weight:700}
 .day span{color:var(--mute);font-size:15px}
-.box{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px 16px;padding-top:6px}
+.box{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:10px;height:clamp(280px,86vw,360px);border:2.5px solid var(--ink);border-radius:255px 18px 225px 18px / 18px 225px 18px 255px;background:#fffdf8}
+.col{display:grid;grid-template-rows:repeat(2,minmax(0,1fr));gap:8px}
+.cp{position:relative;border:2px solid #3a3127;border-radius:14px 8px 16px 6px / 6px 16px 8px 14px;padding:0;overflow:hidden;min-height:0;cursor:pointer;background:#f6efdf;font:inherit;color:#3a3127}
+.cp svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+.cp .lb{position:absolute;left:5px;right:5px;bottom:5px;background:#fffdf8;border:1.5px solid #3a3127;border-radius:10px 4px 10px 4px;padding:2px 5px;font-size:14px;font-weight:700;line-height:1.2;text-align:center}
+.cp .lb small{display:block;font-size:11px;font-weight:400;color:#6e5f49}
+.cp.on{border-color:#d9573a;box-shadow:0 0 0 3px #d9573a}
+.cp.rice{cursor:default}
+.selbar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:12px}
+.selbar p{margin:0;font-size:15px;color:var(--mute)}.selbar p b{color:var(--ink)}
+.sbb{display:flex;gap:8px}.sbb button{min-height:42px;font-size:15px;padding:0 14px}
+.sbb button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 .slot{position:relative;padding:22px 16px 14px;box-shadow:0 8px 14px -10px #0006;display:flex;flex-direction:column;gap:2px;color:#3a3127}
 .slot.m{grid-column:1 / 3;background:var(--main);transform:rotate(-1.2deg)}
 .slot.dark{background:var(--dark);transform:rotate(1.4deg)}.slot.light{background:var(--light);transform:rotate(-1.6deg)}
@@ -75,6 +86,7 @@ header svg{display:block;margin-top:2px}
 <section class="view" id="v-today"><div class="wrap">
   <div class="day"><h2 id="dayTitle">明天的便當</h2><span id="dayNote"></span></div>
   <div class="box" id="box"></div>
+  <div class="selbar" id="selbar"></div>
   <div class="sum" id="sum"></div>
   <div class="tips" id="tips"></div>
   <div class="acts"><button class="sec" id="reroll">全部重抽</button><button class="pri" id="decide">就決定這個</button></div>
@@ -375,6 +387,75 @@ function build(all,avoid,keep={},excl=[]){
   if(extra){x=keep.x?byId[keep.x]:null;if(!x){const ids=[m,s1,s2].filter(Boolean).map(d=>d.id);const p=pool(null,d=>has(d)&&!ids.includes(d.id));const vg=p.filter(withVeg);x=p.length?pickAv([...p,...vg,...vg]):null}}
   return{m:m?m.id:null,s1:s1?s1.id:null,s2:s2?s2.id:null,x:x?x.id:null}}
 
+/* ---------- 手繪食物圖 ---------- */
+const INK='#3a3127',SK=`stroke="${INK}" stroke-width="1.4" stroke-linejoin="round"`;
+function rng(str){let h=1779033703^str.length;for(const ch of str){h=Math.imul(h^ch.charCodeAt(0),3432918353);h=h<<13|h>>>19}return()=>{h=Math.imul(h^h>>>16,2246822507);h=Math.imul(h^h>>>13,3266489909);return((h^=h>>>16)>>>0)/4294967296}}
+const U=(r,a,b)=>a+r()*(b-a),F1=v=>v.toFixed(1);
+const P={
+  grains(r,w,h){let o='';const n=w*h/80|0;for(let i=0;i<n;i++){const x=U(r,0,w),y=U(r,0,h);o+=`<ellipse cx="${F1(x)}" cy="${F1(y)}" rx="3" ry="1.6" fill="#fff" stroke="#3a312740" stroke-width=".6" transform="rotate(${U(r,0,180)|0} ${F1(x)} ${F1(y)})"/>`}
+    for(let i=0;i<12;i++){const x=U(r,6,w-6),y=U(r,6,h-6);o+=`<ellipse cx="${F1(x)}" cy="${F1(y)}" rx="1.6" ry=".9" fill="#2b2b2b" transform="rotate(${U(r,0,180)|0} ${F1(x)} ${F1(y)})"/>`}
+    const cy=h*.45;return o+`<circle cx="${w/2}" cy="${cy}" r="15" fill="#d23b2a" ${SK}/><ellipse cx="${w/2-5}" cy="${cy-6}" rx="4" ry="2.5" fill="#fff" opacity=".55"/>`},
+  pieces(r,w,H,o){const h=H*.8;let s='';const n=o.n||2,cols=o.cols||1,rows=Math.ceil(n/cols),cw=w/cols,ch=h/rows,pw=cw*(cols>1?.82:.8),ph=Math.min(ch*.74,pw*(o.ratio||.68)),rx=o.rx??ph*.3;
+    for(let i=0;i<n;i++){const cx=cw*(i%cols+.5),cy=ch*((i/cols|0)+.5),x=cx-pw/2,y=cy-ph/2,a=U(r,-7,7)|0;
+      s+=`<g transform="rotate(${a} ${F1(cx)} ${F1(cy)})"><rect x="${F1(x)}" y="${F1(y)}" width="${F1(pw)}" height="${F1(ph)}" rx="${F1(rx)}" fill="${o.edge}" ${SK}/><rect x="${F1(x+4)}" y="${F1(y+4)}" width="${F1(pw-8)}" height="${F1(ph-8)}" rx="${F1(rx*.7)}" fill="${o.fill}"/>`;
+      if(o.marks)for(let g=0;g<3;g++)s+=`<path d="M${F1(x+pw*.2+g*pw*.25)} ${F1(y+ph*.2)} l${F1(pw*.12)} ${F1(ph*.6)}" stroke="${o.marks}" stroke-width="2.5" stroke-linecap="round" opacity=".7"/>`;
+      if(o.spiral)s+=`<path d="M${F1(cx-pw*.25)} ${F1(cy)} q${F1(pw*.25)} ${F1(-ph*.35)} ${F1(pw*.5)} 0" fill="none" stroke="${o.spiral}" stroke-width="2" opacity=".8"/>`;
+      if(o.flecks)for(let k=0;k<6;k++){const xx=x+U(r,6,pw-14),yy=y+U(r,6,ph-8);s+=`<path d="M${F1(xx)} ${F1(yy)} q4 -3 8 0" fill="none" stroke="${o.flecks}" stroke-width="2.2" stroke-linecap="round"/>`}
+      s+=`<ellipse cx="${F1(x+pw*.3)}" cy="${F1(y+ph*.25)}" rx="${F1(pw*.12)}" ry="2.5" fill="#fff" opacity=".35"/></g>`}return s},
+  each(r,w,h,n,f){let s='';for(let i=0;i<n;i++)s+=f(U(r,6,w-6),U(r,6,h-6),U(r,0,180)|0);return s},
+  sticks(r,w,h,c,n,len=20){return P.each(r,w,h,n,(x,y,a)=>`<rect x="${F1(x-2.5)}" y="${F1(y-len/2)}" width="5" height="${len}" rx="2.5" fill="${c}" ${SK} transform="rotate(${a} ${F1(x)} ${F1(y)})"/>`)},
+  leaves(r,w,h,c,n){return P.each(r,w,h,n,(x,y,a)=>`<g transform="rotate(${a} ${F1(x)} ${F1(y)})"><ellipse cx="${F1(x)}" cy="${F1(y)}" rx="11" ry="6" fill="${c}" ${SK}/><path d="M${F1(x-9)} ${F1(y)} h18" stroke="#2f6b2a" stroke-width="1"/></g>`)},
+  strips(r,w,h,c,n){return P.each(r,w,h,n,(x,y,a)=>`<g transform="rotate(${a} ${F1(x)} ${F1(y)})" fill="none" stroke-linecap="round"><path d="M${F1(x-10)} ${F1(y)} q10 -7 20 0" stroke="${INK}" stroke-width="7"/><path d="M${F1(x-10)} ${F1(y)} q10 -7 20 0" stroke="${c}" stroke-width="4.4"/></g>`)},
+  florets(r,w,h,n){return P.each(r,w,h,n,(x,y)=>`<g ${SK}><rect x="${F1(x-2.5)}" y="${F1(y+2)}" width="5" height="9" rx="2" fill="#8cbf6a"/><circle cx="${F1(x-5)}" cy="${F1(y)}" r="6" fill="#4f9a4a"/><circle cx="${F1(x+5)}" cy="${F1(y)}" r="6" fill="#4f9a4a"/><circle cx="${F1(x)}" cy="${F1(y-5)}" r="6" fill="#5aa652"/></g>`)},
+  dots(r,w,h,c,n,rr=3.2){return P.each(r,w,h,n,(x,y)=>`<circle cx="${F1(x)}" cy="${F1(y)}" r="${rr}" fill="${c}" stroke="${INK}" stroke-width="1"/>`)},
+  rings(r,w,h,c,e,n){return P.each(r,w,h,n,(x,y)=>`<circle cx="${F1(x)}" cy="${F1(y)}" r="8" fill="${e}" ${SK}/><circle cx="${F1(x)}" cy="${F1(y)}" r="5" fill="${c}"/>`)},
+  wedges(r,w,h,c,e,n){return P.each(r,w,h,n,(x,y,a)=>`<path d="M${F1(x-9)} ${F1(y)} a9 9 0 0 1 18 0 z" fill="${c}" stroke="${INK}" stroke-width="1.4" transform="rotate(${a} ${F1(x)} ${F1(y)})"/><path d="M${F1(x-9)} ${F1(y)} a9 9 0 0 1 18 0" fill="none" stroke="${e}" stroke-width="2.5" transform="rotate(${a} ${F1(x)} ${F1(y)})"/>`)},
+  shrimp(r,w,h,n){return P.each(r,w,h,n,(x,y,a)=>`<g transform="rotate(${a} ${F1(x)} ${F1(y)})" fill="none" stroke-linecap="round"><path d="M${F1(x-8)} ${F1(y-6)} a9 9 0 1 0 12 -2" stroke="${INK}" stroke-width="9"/><path d="M${F1(x-8)} ${F1(y-6)} a9 9 0 1 0 12 -2" stroke="#f4946e" stroke-width="6"/></g>`)},
+  mush(r,w,h,n){return P.each(r,w,h,n,(x,y,a)=>{const k=(a/180);
+    if(k<.4)return `<circle cx="${F1(x)}" cy="${F1(y)}" r="10" fill="#7a4a2a" ${SK}/><circle cx="${F1(x)}" cy="${F1(y)}" r="5.5" fill="#a8714a" opacity=".7"/>`;
+    if(k<.75)return `<g transform="rotate(${a} ${F1(x)} ${F1(y)})"><rect x="${F1(x-9)}" y="${F1(y-6)}" width="18" height="12" rx="6" fill="#c9a27a" ${SK}/><rect x="${F1(x-6.5)}" y="${F1(y-3.5)}" width="13" height="7" rx="3.5" fill="#f3e6cc"/></g>`;
+    return `<g transform="rotate(${a} ${F1(x)} ${F1(y)})" stroke="#f6efdc" stroke-width="2.4" stroke-linecap="round"><path d="M${F1(x-5)} ${F1(y+10)} v-18 M${F1(x)} ${F1(y+11)} v-20 M${F1(x+5)} ${F1(y+10)} v-17"/></g>`})},
+  crumble(r,w,h,c,n){return P.each(r,w,h,n,(x,y,a)=>`<path d="M${F1(x-5)} ${F1(y)} q2 -6 7 -4 q6 1 3 6 q-4 5 -10 -2z" fill="${c}" stroke="${INK}" stroke-width="1" transform="rotate(${a} ${F1(x)} ${F1(y)})"/>`)},
+  halves(r,w,H,n){const h=H*.8;let s='';for(let i=0;i<n;i++){const cx=w/2+U(r,-6,6),cy=h/(n)*(i+.5);s+=`<ellipse cx="${F1(cx)}" cy="${F1(cy)}" rx="${F1(w*.34)}" ry="${F1(Math.min(h/n*.38,w*.26))}" fill="#a8693a" ${SK}/><ellipse cx="${F1(cx)}" cy="${F1(cy)}" rx="${F1(w*.27)}" ry="${F1(Math.min(h/n*.3,w*.2))}" fill="#f3e2c8"/><circle cx="${F1(cx)}" cy="${F1(cy)}" r="${F1(Math.min(h/n*.15,w*.11))}" fill="#f2b33a"/>`}return s},
+  bits(r,w,h,n){return P.each(r,w,h,n,(x,y,a)=>`<rect x="${F1(x)}" y="${F1(y)}" width="4" height="2.4" rx="1.2" fill="#5f9e3f" transform="rotate(${a} ${F1(x)} ${F1(y)})"/>`)}
+};
+const VEGC={leaf:'#5f9e4a',cab:'#cfe3a8',mush:'#8a5a3a',carrot:'#f08a3c',onion:'#f3ead0',tomato:'#e0503a',broc:'#4f9a4a',corn:'#f4c542',bean:'#4f9a4a',pepper:'#e0503a',pumpkin:'#f2a04a',zucchini:'#8cc06a',edamame:'#7fc06a'};
+function vegLayer(r,w,h,id,k){const a=w*h/15000;const n=m=>Math.max(2,Math.round(m*a*k));
+  const c=S.customIng.find(x=>x.id===id);if(c)return c.cat==='dark'?P.leaves(r,w,h,'#5f9e4a',n(14)):P.strips(r,w,h,'#efe6c8',n(14));
+  switch(id){case 'leaf':return P.leaves(r,w,h,'#5f9e4a',n(20));case 'cab':return P.strips(r,w,h,'#d6e8b0',n(16));case 'mush':return P.mush(r,w,h,n(17));
+    case 'carrot':return P.sticks(r,w,h,'#f08a3c',n(18),16);case 'onion':return P.strips(r,w,h,'#f6eedb',n(12));case 'tomato':return P.wedges(r,w,h,'#e0503a','#b8321f',n(10));
+    case 'broc':return P.florets(r,w,h,n(14));case 'corn':return P.dots(r,w,h,'#f4c542',n(30));case 'bean':return P.sticks(r,w,h,'#4f9a4a',n(22),26);
+    case 'pepper':return P.strips(r,w,h,'#e0503a',n(7))+P.strips(r,w,h,'#f2c14e',n(7));case 'pumpkin':return P.wedges(r,w,h,'#f2a04a','#4f7a3a',n(20));
+    case 'zucchini':return P.rings(r,w,h,'#d9ebb8','#5f9a42',n(18));case 'edamame':return P.dots(r,w,h,'#7fc06a',n(22),4.5)}return ''}
+function art(d,w,h,key){const r=rng(d.id+key),n=d.n,ing=d.ing;
+  const prot=['fish','thigh','breast','pork','mince','shrimp','tofu','dougan'].find(i=>ing.includes(i))||(S.customIng.find(c=>ing.includes(c.id)&&['meat','sea','soy'].includes(c.cat))||{}).cat;
+  const egg=ing.includes('egg'),vegs=ing.filter(i=>VEGC[i]||S.customIng.some(c=>c.id===i&&(c.cat==='dark'||c.cat==='light')));
+  const dark=/照燒|醬|滷|蔥燒|三杯|薑燒|蔥爆|肉燥/.test(n),lite=/鹽|蔥鹽|蔥油|嫩煎|蒜香/.test(n);
+  let bg='#f6efdf',s='';
+  if(prot){
+    if(prot==='mince'&&/咖哩/.test(n)){bg='#c98a3a';s=P.crumble(r,w,h,'#7a4a22',Math.round(w*h/220))+P.dots(r,w,h,'#f08a3c',Math.round(w*h/900),3)}
+    else if(prot==='mince'){s=P.crumble(r,w,h,dark?'#7a4a22':'#a8693a',Math.round(w*h/(vegs.length?260:160)))}
+    else if(prot==='fish'||prot==='sea')s=P.pieces(r,w,h,{n:2,fill:lite?'#ecd2ab':/味噌/.test(n)?'#d9a45a':'#c0702f',edge:lite?'#c99a6a':'#8f4a1c',marks:lite?'#a0703f':'#5b2c10'});
+    else if(prot==='thigh'||prot==='meat')s=P.pieces(r,w,h,{cols:h>w*2?1:2,fill:lite?'#efd2a6':'#c9853a',edge:lite?'#d2a46a':'#9a5a22',marks:'#6b3a12',ratio:.75,n:h>w*2?3:4});
+    else if(prot==='breast')s=P.pieces(r,w,h,{n:4,cols:2,fill:'#f1dcc0',edge:'#d2ab80',ratio:.55});
+    else if(prot==='pork')s=P.strips(r,w,h,'#b5733c',Math.round(w*h/420));
+    else if(prot==='shrimp')s=P.shrimp(r,w,h,Math.round(w*h/(vegs.length||egg?1100:700)));
+    else if(prot==='tofu'||prot==='soy')s=P.pieces(r,w,h,{n:4,cols:2,rx:4,fill:dark?'#d9a85a':'#f1e3c4',edge:'#c99a5a',ratio:.85});
+    else if(prot==='dougan')s=P.pieces(r,w,h,{n:4,cols:2,rx:3,fill:'#8a5a32',edge:'#5e3a1e',ratio:.8});
+    if(egg)s+=P.dots(r,w,h,'#f6cf4a',Math.round(w*h/700),5);
+    vegs.forEach(v=>s+=vegLayer(r,w,h,v,.35));
+  } else if(egg){
+    const fl=vegs.length?(VEGC[vegs[0]]||'#7fb069'):'#5f9e3f';
+    if(/玉子燒/.test(n))s=P.pieces(r,w,h,{n:3,fill:'#f6cf4a',edge:'#e6a83a',spiral:'#e6a83a',rx:6,ratio:.5});
+    else if(/滷蛋/.test(n)){bg='#e9d3b4';s=P.halves(r,w,h,h>w*1.6?3:2)}
+    else if(d.t==='s'){vegs.forEach(v=>s+=vegLayer(r,w,h,v,.8));s+=P.dots(r,w,h,'#f6cf4a',Math.round(w*h/450),6)}
+    else s=P.pieces(r,w,h,{n:4,cols:2,fill:'#f6cf4a',edge:'#e6a83a',flecks:fl,rx:8,ratio:1.3});
+  } else {
+    vegs.forEach((v,i)=>s+=vegLayer(r,w,h,v,i?0.5:1));
+    if(!vegs.length)s=P.dots(r,w,h,'#cdb38a',30);
+  }
+  return `<rect width="${w}" height="${h}" fill="${bg}"/>${s}${P.bits(r,w,h,Math.round(w*h/2500))}`}
+
 /* ---------- 明天便當 ---------- */
 function renderToday(){
   const target=nextWorkday(new Date());
@@ -387,9 +468,15 @@ function renderToday(){
   if(S.cur&&SL.some(k=>S.cur[k]&&!byId[S.cur[k]]))S.cur=null;
   if(!S.cur||!S.cur.m)S.cur=build(false,recent(3));
   const c=S.cur;
-  const slot=(k,label,cls)=>{const d=byId[c[k]];return `<div class="slot ${cls}"><span class="tape" aria-hidden="true"></span><span class="tag">${label}</span><b>${d?esc(d.n):'沒有可用的菜'}</b><span class="meta">${d?d.min+' 分鐘'+(isLeaf(d)?'．蒸了會變色':''):'到「我的冰箱」多點亮一些食材'}</span>${d?`<div class="sb"><button data-swap="${k}">換一道</button><button data-lock="${k}" aria-pressed="${!!S.lock[k]}">${S.lock[k]?'已鎖定':'鎖定'}</button></div>`:''}</div>`};
+  if(!c[sel])sel='m';
+  const cell=(k,label,cls,half)=>{const d=byId[c[k]];const vh=half?150:310;return `<button class="cp ${cls}${sel===k?' on':''}" data-sel="${k}" aria-pressed="${sel===k}" aria-label="${label}：${d?esc(d.n):'沒有'}">${d?`<svg aria-hidden="true" viewBox="0 0 100 ${vh}" preserveAspectRatio="xMidYMid slice">${art(d,100,vh,k)}</svg>`:''}<span class="lb">${d?esc(d.n):'沒有可用的菜'}<small>${label}．${d?d.min+' 分':'去冰箱點亮食材'}${S.lock[k]?'．已鎖':''}${d&&isLeaf(d)?'．會變色':''}</small></span></button>`};
   const s1=byId[c.s1],s2=byId[c.s2];
-  $('#box').innerHTML=`${slot('m','主菜．蛋白質','m')}${slot('s1',sideM?'蔬菜':s1&&s1.c==='light'?'淺色蔬菜':'深色蔬菜',s1?s1.c:'dark')}${sideM?'':slot('s2',s2&&s2.c==='dark'?'深色蔬菜':'淺色蔬菜',s2?s2.c:'light')}${c.x?slot('x',`固定菜．${esc(iname[S.must]||'')}`,sideM?'xx half':'xx'):''}`;
+  const vc=d=>d&&d.c==='light'?'light':'dark',vl=d=>d&&d.c==='light'?'淺色蔬菜':'深色蔬菜';
+  const veg=c.s2?`<div class="col">${cell('s1',vl(s1),vc(s1),1)}${cell('s2',vl(s2),vc(s2),1)}</div>`:cell('s1',sideM?'蔬菜':vl(s1),vc(s1));
+  const pro=c.x?`<div class="col">${cell('m','主菜','m',1)}${cell('x',S.must==='egg'?'蛋':'固定菜','xx',1)}</div>`:cell('m','主菜','m');
+  $('#box').innerHTML=`<div class="cp rice" role="img" aria-label="白飯，約一個拳頭"><svg aria-hidden="true" viewBox="0 0 100 310" preserveAspectRatio="xMidYMid slice"><rect width="100" height="310" fill="#fffdf8"/>${P.grains(rng('rice'),100,310)}</svg><span class="lb">白飯<small>約一個拳頭</small></span></div>${veg}${pro}`;
+  const sd=byId[c[sel]];
+  $('#selbar').innerHTML=sd?`<p>點格子選菜．已選 <b>${esc(sd.n)}</b></p><div class="sbb"><button class="sec" data-swap="${sel}">換一道</button><button class="sec" data-lock="${sel}" aria-pressed="${!!S.lock[sel]}">${S.lock[sel]?'已鎖定':'鎖定這道'}</button></div>`:'';
   const ds=[c.m,c.s1,c.s2,c.x].map(i=>byId[i]).filter(Boolean);
   const total=ds.reduce((a,d)=>a+d.min,0);
   const cols=ds.filter(d=>d.t==='s').map(d=>d.c);
@@ -408,7 +495,9 @@ function renderToday(){
   save()}
 $('#flow').addEventListener('change',e=>{const c=e.target.closest('[data-ck]');if(!c)return;const id=c.dataset.ck;S.done=S.done||[];S.done=c.checked?[...S.done,id]:S.done.filter(x=>x!==id);c.closest('li').classList.toggle('done',c.checked);save()});
 
-$('#box').addEventListener('click',e=>{
+let sel='m';
+$('#v-today').addEventListener('click',e=>{
+  const sl=e.target.closest('[data-sel]');if(sl){sel=sl.dataset.sel;renderToday();return}
   const sw=e.target.closest('[data-swap]'),lk=e.target.closest('[data-lock]');
   if(sw){const k=sw.dataset.swap;const old=S.cur[k];const keep={...S.cur};delete keep[k];
     let n;for(let i=0;i<10;i++){n=build(false,recent(3),keep,[old]);if(n[k]&&n[k]!==old)break}
