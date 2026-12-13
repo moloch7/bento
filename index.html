@@ -230,6 +230,7 @@ nav button[aria-current=page]{color:var(--tomato)}
 </nav>
 <div class="toast" id="toast" role="status"></div>
 
+<script src="firebase-config.js" onerror="void 0"></script>
 <script>
 {
 const ING=[['egg','雞蛋',1],['tofu','豆腐',1],['cab','高麗菜',1],['leaf','綠色葉菜',1],['mush','菇類',1],['fish','冷凍魚塊',1],['shrimp','蝦仁',0],['mince','絞肉',0],['carrot','紅蘿蔔',0],['onion','洋蔥',0],['tomato','番茄',0],['broc','花椰菜',0],['corn','玉米粒',0],['thigh','雞腿肉',0],['breast','雞胸肉',0],['pork','豬肉片',0],['dougan','豆干',0],['bean','四季豆',0],['pepper','甜椒',0],['pumpkin','南瓜',0],['zucchini','櫛瓜',0],['edamame','毛豆仁',0]].map(([id,n,def])=>({id,n,def}));
@@ -337,7 +338,10 @@ const KEY='bento-v1';
 let S={have:ING.filter(i=>i.def).map(i=>i.id),fav:[],ban:[],hist:[],must:'egg',mustMode:'side',mv:2,showOut:true,sea:SEA.map(x=>x.id),seaCustom:[],customIng:[],cur:null,lock:{},week:null,weekAll:false};
 try{const x=JSON.parse(localStorage.getItem(KEY));if(x&&typeof x==='object'){S={...S,...x};if(x.mv!==2){S.mustMode='side';S.mv=2;S.cur=null;S.lock={}}}}catch(e){}
 rebuild();
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const SYNCK=['have','fav','ban','hist','sea','seaCustom','customIng','must','mustMode','showOut','week','weekAll','mv'];
+const syncJSON=()=>JSON.stringify(SYNCK.map(k=>S[k]));
+let lastSync=null;
+const save=()=>{if(lastSync!==null){const j=syncJSON();if(j!==lastSync){lastSync=j;S.updated=Date.now();Sync.schedule()}}try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pick=a=>a[Math.floor(Math.random()*a.length)];
@@ -569,6 +573,7 @@ function renderFridge(){
   $('#mustSel').innerHTML='<option value="">不指定</option>'+[...ING,...S.customIng].map(i=>`<option value="${esc(i.id)}"${S.must===i.id?' selected':''}>${esc(i.n)}</option>`).join('');
   document.querySelectorAll('input[name=mm]').forEach(r=>{r.checked=r.value===S.mustMode;r.disabled=!S.must});
   $('#showOut').checked=!!S.showOut;
+  if(typeof Sync!=='undefined')Sync.ui();
   const h=[...S.hist].reverse().slice(0,14);
   $('#hist').innerHTML=h.length?h.map(x=>{const d=new Date(x.d+'T00:00');return `<li><small>${md(d)} 週${WK[d.getDay()]}</small>${[x.m,x.s1,x.s2,x.x].map(id=>byId[id]?esc(byId[id].n):'').filter(Boolean).join('、')}</li>`}).join(''):'<li style="color:var(--mute)">按下「就決定這個」後，會記在這裡。</li>'}
 $('#ings').addEventListener('click',e=>{const b=e.target.closest('[data-ing]');if(!b)return;const id=b.dataset.ing;
@@ -592,14 +597,49 @@ $('#askClaude').addEventListener('click',()=>{const names=S.customIng.map(i=>i.n
 $('#mustSel').addEventListener('change',e=>{S.must=e.target.value||null;S.cur=null;S.lock={};S.done=[];save();renderFridge();toast(S.must?`之後每份便當都會有${iname[S.must]}`:'已取消固定規則')});
 document.querySelectorAll('input[name=mm]').forEach(r=>r.addEventListener('change',()=>{S.mustMode=r.value;S.cur=null;S.lock={};S.done=[];save();toast({side:'改成取代一道配菜',extra:'改成另外多加一道',in:'改成其中一道有它就好'}[r.value])}));
 $('#showOut').addEventListener('change',e=>{S.showOut=e.target.checked;save()});
-$('#login').addEventListener('click',()=>{$('#syncMsg').textContent='Google 同步還在準備中，接好後就能登入。現在的資料先存在這支手機裡。'});
+$('#login').addEventListener('click',()=>Sync.isIn()?Sync.signOut():Sync.signIn());
+
+/* ---------- Google 同步（Firebase，與小本本共用專案） ---------- */
+const Sync=(()=>{
+  let fb=null,user=null,ref=null,unsub=null,timer=null;
+  const cfg=()=>window.FIREBASE_CONFIG&&window.FIREBASE_CONFIG.apiKey?window.FIREBASE_CONFIG:null;
+  const live=()=>/github\.io$/.test(location.hostname);
+  const V='10.14.1',src=n=>`https://cdn.jsdelivr.net/npm/firebase@${V}/firebase-${n}-compat.js`;
+  const loadJs=u=>new Promise((res,rej)=>{const e=document.createElement('script');e.src=u;e.onload=res;e.onerror=rej;document.head.appendChild(e)});
+  async function init(){ui();if(!cfg()||!live())return;
+    try{for(const n of['app','auth','firestore'])await loadJs(src(n));
+      fb=window.firebase;fb.initializeApp(cfg());fb.auth().getRedirectResult().catch(()=>{});
+      fb.auth().onAuthStateChanged(u=>{user=u;u?start():stop();ui()})}catch(e){fb=null}}
+  function start(){stop();ref=fb.firestore().collection('users').doc(user.uid).collection('apps').doc('bento');
+    unsub=ref.onSnapshot(d=>{const r=d.exists?d.data():null,ru=r?+r.updated||0:0;
+      if(r&&ru>(S.updated||0)){let x;try{x=JSON.parse(r.data)}catch(e){return}
+        SYNCK.forEach(k=>{if(k in x)S[k]=x[k]});S.updated=ru;lastSync=syncJSON();rebuild();
+        try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}refresh();toast('已同步最新資料')}
+      else if(!r||ru<(S.updated||0))schedule()},()=>{})}
+  function stop(){if(unsub)unsub();unsub=null;ref=null}
+  function schedule(){if(!ref)return;clearTimeout(timer);timer=setTimeout(push,1200)}
+  function push(){if(!ref)return;const x={};SYNCK.forEach(k=>x[k]=S[k]);if(!S.updated)S.updated=Date.now();
+    ref.set({data:JSON.stringify(x),updated:S.updated}).catch(()=>{})}
+  function signIn(){
+    if(!live()){$('#syncMsg').textContent='預覽版不能登入，請到正式網址 moloch7.github.io/bento 登入。';return}
+    if(!fb){toast('同步還在準備中，請稍後再試');return}
+    const p=new fb.auth.GoogleAuthProvider(),sa=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
+    (sa?fb.auth().signInWithRedirect(p):fb.auth().signInWithPopup(p).catch(e=>e.code==='auth/popup-blocked'?fb.auth().signInWithRedirect(p):Promise.reject(e)))
+      .then(()=>toast('登入成功，開始同步')).catch(()=>toast('登入沒有完成，請再試一次'))}
+  function signOut(){if(fb)fb.auth().signOut().then(()=>toast('已登出，資料仍保留在這支手機'))}
+  function ui(){const m=$('#syncMsg'),b=$('#login');if(!m)return;
+    if(user){m.textContent=`已登入 ${user.email||''}。冰箱、調味料、收藏、固定規則、紀錄和一週菜單會自動同步。`;b.textContent='登出'}
+    else{m.textContent='登入後，手機和電腦看到的冰箱、收藏、紀錄都會一樣。';b.textContent='用 Google 登入'}}
+  return{init,signIn,signOut,schedule,ui,isIn:()=>!!user}})();
+function refresh(){const v=(document.querySelector('nav [aria-current]')||{dataset:{v:'today'}}).dataset.v;({today:renderToday,week:renderWeek,lib:renderLib,fridge:renderFridge})[v]();Sync.ui()}
 
 /* ---------- 切換分頁 ---------- */
 function go(v){document.querySelectorAll('.view').forEach(s=>s.hidden=s.id!=='v-'+v);
   document.querySelectorAll('nav button').forEach(b=>{if(b.dataset.v===v)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
   ({today:renderToday,week:renderWeek,lib:renderLib,fridge:renderFridge})[v]();scrollTo(0,0)}
 document.querySelector('nav').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(b)go(b.dataset.v)});
-renderToday();renderFridge();
+lastSync=syncJSON();
+renderToday();renderFridge();Sync.init();
 if('serviceWorker' in navigator&&location.protocol==='https:'&&/github\.io$/.test(location.hostname)){try{navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}}
 }
 </script>
