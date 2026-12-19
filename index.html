@@ -3,15 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>明天帶什麼</title>
-<meta name="claude:search" content="便當菜色規劃小工具：從冰箱常備食材抽出一份白飯加一主菜兩配菜的便當，可單獨換菜、鎖定、排一週菜單並產生採買清單。每道菜都適合前一晚煮、隔天用電鍋蒸。手帳風格：點點筆記紙、便利貼和紙膠帶、手寫字，今晚要做的打勾清單。">
+<title>每天吃健康</title>
+<meta name="claude:search" content="便當菜色規劃小工具：從冰箱常備食材抽出一份白飯加一主菜兩配菜的便當，可單獨換菜、鎖定。每道菜都適合前一晚煮、隔天用電鍋蒸。手帳風格：點點筆記紙、便利貼和紙膠帶、手寫字，今晚要做的打勾清單。">
 <meta name="theme-color" content="#fbf7ee">
 <meta name="color-scheme" content="light only">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="明天帶什麼">
+<meta name="apple-mobile-web-app-title" content="每天吃健康">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=LXGW+WenKai+TC:wght@400;700&display=swap" rel="stylesheet">
@@ -37,7 +37,7 @@ header p{margin:0;font-size:16px;color:var(--mute)}
 header h1{font-size:clamp(36px,9vw,46px);font-weight:700;margin-top:2px}
 header svg{display:block;margin-top:2px}
 </style>
-<header><div class="wrap"><p id="hdate">今晚煮好，明天電鍋一蒸</p><h1>明天帶什麼？</h1><svg width="200" height="12" viewBox="0 0 200 12" aria-hidden="true"><path d="M2 8 C40 2 80 12 120 6 S180 4 198 8" fill="none" stroke="var(--tomato)" stroke-width="3" stroke-linecap="round"/></svg></div></header>
+<header><div class="wrap"><p id="hdate">現在要做便當，參考這份</p><h1>每天吃健康</h1><svg width="200" height="12" viewBox="0 0 200 12" aria-hidden="true"><path d="M2 8 C40 2 80 12 120 6 S180 4 198 8" fill="none" stroke="var(--tomato)" stroke-width="3" stroke-linecap="round"/></svg></div></header>
 
 <style>
 
@@ -92,9 +92,9 @@ header svg{display:block;margin-top:2px}
 </style>
 <main>
 <section class="view" id="v-today"><div class="wrap">
-  <div class="day"><h2 id="dayTitle">明天的便當</h2><span id="dayNote"></span></div>
+  <div class="day"><h2 id="dayTitle">今天做這份</h2><span id="dayNote"></span></div>
   <div class="slotwrap"><div class="box" id="box"></div><button class="lever" id="lever" aria-label="拉一下，全部重抽"><span class="stick"></span><span class="ball"></span><span class="base"></span></button></div>
-  <div class="acts"><button class="sec" id="reroll">拉一下重抽</button><button class="pri" id="decide">就決定這個</button></div>
+  <div class="acts"><button class="sec" id="reroll">拉一下重抽</button><button class="pri" id="decide">就做這個</button></div>
   <div class="selbar" id="selbar"></div>
   <div class="sum" id="sum"></div>
   <div class="tips" id="tips"></div>
@@ -223,7 +223,7 @@ header svg{display:block;margin-top:2px}
 </style>
 <section class="view" id="v-diary" hidden><div class="wrap">
   <h2 class="vh">便當手帳</h2>
-  <p class="vp" id="dsum">按「就決定這個」之後，每天的便當會記在這裡，也可以加照片、寫一句話。</p>
+  <p class="vp" id="dsum">按「就做這個」之後，每天的便當會記在這裡，也可以加照片、寫一句話。</p>
   <h3 class="sub">集點章</h3>
   <div class="stamps" id="stamps"></div>
   <h3 class="sub">每天的便當</h3>
@@ -263,15 +263,14 @@ header svg{display:block;margin-top:2px}
 </main>
 
 <style>
-nav{position:fixed;left:0;right:0;bottom:0;background:var(--nav);border-top:2px dashed var(--line);display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding-bottom:env(safe-area-inset-bottom);z-index:5}
+nav{position:fixed;left:0;right:0;bottom:0;background:var(--nav);border-top:2px dashed var(--line);display:grid;grid-template-columns:repeat(4,minmax(0,1fr));padding-bottom:env(safe-area-inset-bottom);z-index:5}
 nav button{background:none;border-radius:0;min-height:62px;font-size:16px;color:var(--mute);padding:0 4px}
 nav button[aria-current=page]{color:var(--tomato)}
 .toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translate(-50%,20px);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:12px;font-size:15px;opacity:0;transition:.25s;pointer-events:none;max-width:90vw;z-index:9}
 .toast.on{opacity:1;transform:translate(-50%,0)}
 </style>
 <nav>
-  <button data-v="today" aria-current="page">明天</button>
-  <button data-v="week">一週</button>
+  <button data-v="today" aria-current="page">做便當</button>
   <button data-v="lib">菜色庫</button>
   <button data-v="diary">手帳</button>
   <button data-v="fridge">冰箱</button>
@@ -595,10 +594,9 @@ function art(d,w,h,key){const r=rng(d.id+key),n=d.n,ing=d.ing;
 
 /* ---------- 明天便當 ---------- */
 function renderToday(){
-  const target=nextWorkday(new Date());
-  const diff=Math.round((target-new Date(new Date().toDateString()))/864e5);
-  $('#dayTitle').textContent=diff===1?'明天的便當':`週${WK[target.getDay()]}的便當`;
-  $('#dayNote').textContent='今晚煮好冰起來';
+  const target=new Date();
+  $('#dayTitle').textContent='今天做這份';
+  $('#dayNote').textContent='不喜歡就拉一下重抽';
   $('#hdate').textContent=`${target.getMonth()+1} 月 ${target.getDate()} 日　星期${WK[target.getDay()]}`;
   const mOn=!!(S.must&&S.have.includes(S.must)),sideM=mOn&&S.mustMode==='side',wantX=mOn&&(S.mustMode==='extra'||sideM);
   if(S.cur&&(wantX!==!!S.cur.x||(sideM&&S.cur.s2)))S.cur=null;
@@ -648,7 +646,7 @@ function spin(fin,keep){
   let t=0;$('#box').classList.add('spin');
   const iv=setInterval(()=>{t+=90;const cur={...fin};ks.forEach((k,i)=>{if(t<450+i*320){const p=pool(k);if(p.length)cur[k]=pick(p).id}});
     S.cur=cur;renderToday();if(t>=450+ks.length*320){clearInterval(iv);S.cur=fin;$('#box').classList.remove('spin');spinning=false;renderToday()}},90)}
-$('#decide').addEventListener('click',()=>{const day=ymd(nextWorkday(new Date()));
+$('#decide').addEventListener('click',()=>{const day=ymd(new Date());
   const before=earned();const prev=S.hist.find(h=>h.d===day)||{};
   S.hist=S.hist.filter(h=>h.d!==day);S.hist.push({...(prev.note?{note:prev.note}:{}),...(prev.ph?{ph:1}:{}),d:day,...S.cur});S.hist.sort((a,b)=>a.d<b.d?-1:1);S.hist=S.hist.slice(-400);S.lock={};save();renderFridge();
   const got=STAMPS.filter(t=>!before.includes(t.id)&&earned().includes(t.id));
@@ -715,7 +713,7 @@ function renderFridge(){
   $('#showOut').checked=!!S.showOut;
   if(typeof Sync!=='undefined')Sync.ui();
   const h=[...S.hist].reverse().slice(0,14);
-  $('#hist').innerHTML=h.length?h.map(x=>{const d=new Date(x.d+'T00:00');return `<li><small>${md(d)} 週${WK[d.getDay()]}</small>${[x.m,x.s1,x.s2,x.x].map(id=>byId[id]?esc(byId[id].n):'').filter(Boolean).join('、')}</li>`}).join(''):'<li style="color:var(--mute)">按下「就決定這個」後，會記在這裡。</li>'}
+  $('#hist').innerHTML=h.length?h.map(x=>{const d=new Date(x.d+'T00:00');return `<li><small>${md(d)} 週${WK[d.getDay()]}</small>${[x.m,x.s1,x.s2,x.x].map(id=>byId[id]?esc(byId[id].n):'').filter(Boolean).join('、')}</li>`}).join(''):'<li style="color:var(--mute)">按下「就做這個」後，會記在這裡。</li>'}
 $('#ings').addEventListener('click',e=>{const b=e.target.closest('[data-ing]');if(!b)return;const id=b.dataset.ing;
   if(e.target.closest('.x')){S.customIng=S.customIng.filter(i=>i.id!==id);S.have=S.have.filter(x=>x!==id);rebuild();save();renderFridge();toast('已刪除');return}
   S.have=S.have.includes(id)?S.have.filter(x=>x!==id):[...S.have,id];save();renderFridge()});
@@ -731,7 +729,7 @@ $('#addIng').addEventListener('submit',e=>{e.preventDefault();const n=$('#ingNam
   S.customIng.push({id,n,cat});S.have.push(id);rebuild();save();$('#ingName').value='';renderFridge();
   toast(`加好了，多了 ${CATS[cat].tpl(n).length} 道菜可以抽`)});
 $('#askClaude').addEventListener('click',()=>{const names=S.customIng.map(i=>i.n).join('、');
-  const t=names?`我在「明天帶什麼」便當 App 新增了：${names}。請幫我每樣各寫 3～4 道適合前一晚煮、隔天電鍋蒸的便當菜，加進菜色庫。`:'我買了＿＿＿，請幫我寫 3～4 道適合前一晚煮、隔天電鍋蒸的便當菜，加進「明天帶什麼」的菜色庫。';
+  const t=names?`我在「每天吃健康」便當 App 新增了：${names}。請幫我每樣各寫 3～4 道適合前一晚煮、隔天電鍋蒸的便當菜，加進菜色庫。`:'我買了＿＿＿，請幫我寫 3～4 道適合前一晚煮、隔天電鍋蒸的便當菜，加進「每天吃健康」的菜色庫。';
   const box=$('#askText');box.textContent=t;box.hidden=false;
   navigator.clipboard.writeText(t).then(()=>toast('已複製，貼給 Claude 就好')).catch(()=>toast('請長按下面的文字複製'))});
 $('#mustSel').addEventListener('change',e=>{S.must=e.target.value||null;S.cur=null;S.lock={};S.done=[];save();renderFridge();toast(S.must?`之後每份便當都會有${iname[S.must]}`:'已取消固定規則')});
@@ -768,7 +766,7 @@ const Sync=(()=>{
       .then(()=>toast('登入成功，開始同步')).catch(()=>toast('登入沒有完成，請再試一次'))}
   function signOut(){if(fb)fb.auth().signOut().then(()=>toast('已登出，資料仍保留在這支手機'))}
   function ui(){const m=$('#syncMsg'),b=$('#login');if(!m)return;
-    if(user){m.textContent=`已登入 ${user.email||''}。冰箱、調味料、收藏、固定規則、紀錄和一週菜單會自動同步。`;b.textContent='登出'}
+    if(user){m.textContent=`已登入 ${user.email||''}。冰箱、調味料、收藏、固定規則和紀錄會自動同步。`;b.textContent='登出'}
     else{m.textContent='登入後，手機和電腦看到的冰箱、收藏、紀錄都會一樣。';b.textContent='用 Google 登入'}}
   const pref=day=>fb.firestore().collection('users').doc(user.uid).collection('bentoPhotos').doc(day);
   function putPhoto(day,v){if(user&&fb)pref(day).set({data:v}).catch(()=>{})}
@@ -803,7 +801,7 @@ function miniBox(h){const cellA=(id,key,half)=>{const d=byId[id];if(!d)return '<
   return `<div class="mini" role="img" aria-label="便當示意圖"><div><svg viewBox="0 0 100 310" preserveAspectRatio="xMidYMid slice"><rect width="100" height="310" fill="#fffdf8"/>${P.grains(rng('rice'),100,310)}</svg></div>${veg}${pro}</div>`}
 function renderDiary(){
   const st=stats(),own=earned();
-  $('#dsum').textContent=st.n?`已經帶了 ${st.n} 個便當，吃過 ${st.u} 道不同的菜，最長連續 ${st.st} 個工作天。`:'按「就決定這個」之後，每天的便當會記在這裡，也可以加照片、寫一句話。';
+  $('#dsum').textContent=st.n?`已經帶了 ${st.n} 個便當，吃過 ${st.u} 道不同的菜，最長連續 ${st.st} 個工作天。`:'按「就做這個」之後，每天的便當會記在這裡，也可以加照片、寫一句話。';
   $('#stamps').innerHTML=STAMPS.map(t=>{const on=own.includes(t.id);return `<div class="stp${on?'':' no'}">${stampSvg(t,on)}<span>${t.l}${on?'':`<br>還差 ${t.v-Math.min(st[t.k],t.v)}`}</span></div>`}).join('');
   const hs=[...S.hist].reverse().slice(0,60);
   $('#dlist').innerHTML=hs.length?hs.map(h=>{const d=new Date(h.d+'T00:00');return `<article class="dcard" data-d="${h.d}"><h3>${d.getMonth()+1} 月 ${d.getDate()} 日<small>星期${WK[d.getDay()]}</small></h3>${miniBox(h)}<p class="dnames">${dishesOf(h).map(x=>esc(x.n)).join('．')}</p><img class="dphoto" alt="這天的便當照片" hidden><input class="dnote" maxlength="60" placeholder="寫一句話，例如：今天的魚好香" value="${esc(h.note||'')}" aria-label="這天的一句話"><div class="drow"><label>${h.ph?'換照片':'加照片'}<input type="file" accept="image/*" data-ph="${h.d}"></label>${h.ph?`<button data-delph="${h.d}">刪除照片</button>`:''}<button class="ddel" data-deld="${h.d}">這天沒帶，刪掉</button></div></article>`}).join(''):'<p class="vp">還沒有紀錄。</p>';
