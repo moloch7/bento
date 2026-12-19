@@ -236,7 +236,7 @@ header svg{display:block;margin-top:2px}
   <p class="vp">家裡現在有的食材點亮，抽便當時只會用這些。</p>
   <div class="ings" id="ings"></div>
   <form class="add" id="addIng"><input id="ingName" maxlength="10" placeholder="新增食材，例如：鮭魚" aria-label="新增食材"><select id="ingCat" aria-label="是哪一類">
-    <option value="meat">肉類</option><option value="sea">海鮮</option><option value="soy">豆製品</option><option value="dark">深色蔬菜</option><option value="light">淺色蔬菜</option></select><button class="sec" type="submit">新增</button></form>
+    <option value="meat">肉類</option><option value="sea">海鮮</option><option value="soy">豆製品</option><option value="dark">深色蔬菜</option><option value="light">淺色蔬菜</option><option value="starch">澱粉</option></select><button class="sec" type="submit">新增</button></form>
   <p class="vp" style="font-size:14px">新增後會自動套用萬用做法，馬上多幾道菜可以抽。想要更道地的做法，按下面的按鈕複製一段話貼給 Claude。</p>
   <div class="acts"><button class="sec" id="askClaude">請 Claude 寫專屬食譜</button></div>
   <p class="hint" id="askText" hidden></p>
@@ -454,6 +454,10 @@ dark:{n:'深色蔬菜',t:'s',c:'dark',tip:'如果是葉菜，蒸過會變黃：�
   T('garlic',`蒜炒${x}`,6,[`${x}洗好，切段或切塊`,'蒜末爆香，大火炒到剛熟','加鹽調味']),
   T('oyster',`蠔油${x}`,6,[`${x}切好，燙到剛熟撈起`,'拌蠔油、一點香油'],{sea:['oyster']}),
   T('egg',`${x}炒蛋`,7,[`${x}切小塊炒熟`,'倒入 1 顆蛋液拌炒','加鹽'],{ing2:'egg'})]},
+starch:{n:'澱粉',t:'r',tip:'有澱粉配飯時白飯減一點，兩個加起來約一個拳頭就好',tpl:x=>[
+  T('rice',`${x}飯`,5,[`${x}去皮切小丁`,'洗好米，把丁鋪在米上面，水量照平常','放電鍋一起煮熟，拌勻'],{tip:'適合地瓜、南瓜、芋頭、山藥、玉米這類'}),
+  T('steam',`白飯＋蒸${x}`,5,[`${x}洗淨切塊（皮可以留著）`,'放電鍋外鍋 1 杯水蒸到筷子插得進去','裝盒時白飯放半份，旁邊放一兩塊']),
+  T('roast',`白飯＋烤${x}`,20,[`${x}切塊，拌一點油和鹽`,'烤箱或氣炸鍋 200 度烤 15–20 分鐘到表面微焦','裝盒時白飯放半份，旁邊放一兩塊'])]},
 light:{n:'淺色蔬菜',t:'s',c:'light',tpl:x=>[
   T('garlic',`蒜炒${x}`,6,[`${x}洗好，切片或切塊`,'蒜末爆香，大火炒到剛熟','加鹽調味']),
   T('butter',`奶油醬油${x}`,6,[`${x}切片`,'奶油（或油）下鍋炒軟','淋一點醬油炒乾'],{opt:{butter:'沒有奶油：用一般的油'}}),
@@ -494,7 +498,7 @@ function chooseSide(all,color,excl,used){
   for(const t of [p.filter(d=>d.c===color&&fresh(d)),p.filter(d=>d.c===color),p.filter(fresh),p])if(t.length)return weighted(t);
   return null}
 const recent=n=>S.hist.slice(-n).map(h=>h.m);
-const SL=['m','s1','s2','x'];
+const SL=['r','m','s1','s2','x'];
 const isProt=id=>['egg','tofu','fish','shrimp','mince','thigh','breast','pork','dougan'].includes(id)||S.customIng.some(c=>c.id===id&&['meat','sea','soy'].includes(c.cat));
 const VEG=['cab','leaf','mush','carrot','onion','tomato','broc','corn','bean','pepper','pumpkin','zucchini','edamame'];
 const withVeg=d=>d.ing.some(i=>VEG.includes(i)||S.customIng.some(c=>c.id===i&&(c.cat==='dark'||c.cat==='light')));
@@ -521,7 +525,11 @@ function build(all,avoid,keep={},excl=[]){
     if(![m,s1,s2].some(has)&&!keep.m){const p=pool('m',has);if(p.length)m=pickAv(p)}}
   let x=null;
   if(extra){x=keep.x?byId[keep.x]:null;if(!x){const ids=[m,s1,s2].filter(Boolean).map(d=>d.id);const p=pool(null,d=>has(d)&&!ids.includes(d.id));const vg=p.filter(withVeg);x=p.length?pickAv([...p,...vg,...vg]):null}}
-  return{m:m?m.id:null,s1:s1?s1.id:null,s2:s2?s2.id:null,x:x?x.id:null}}
+  let rr=null;if(keep.r)rr=keep.r;else{const rp=pool('r',()=>true);if(rp.length&&Math.random()<.5)rr=weighted(rp).id}
+  return{r:rr,m:m?m.id:null,s1:s1?s1.id:null,s2:s2?s2.id:null,x:x?x.id:null}}
+const starchCol=n=>/南瓜|地瓜|番薯|甘薯/.test(n)?'#f0a03a':/紫/.test(n)?'#8a5aa8':/芋/.test(n)?'#c9b6d8':/玉米/.test(n)?'#f4c542':'#f2dc9a';
+function riceArt(id,w,h){const d=byId[id];let o=`<rect width="${w}" height="${h}" fill="#fffdf8"/>`+P.grains(rng('rice'),w,h);
+  if(d){const r=rng(d.id),c=starchCol(d.n);o+=/飯$/.test(d.n)?P.dots(r,w,h,c,Math.round(w*h/1800),5.5):P.dots(r,w,h*.45,c,3,14)}return o}
 
 /* ---------- 手繪食物圖 ---------- */
 const INK='#3a3127',SK=`stroke="${INK}" stroke-width="1.4" stroke-linejoin="round"`;
@@ -603,21 +611,26 @@ function renderToday(){
   if(S.cur&&SL.some(k=>S.cur[k]&&!byId[S.cur[k]]))S.cur=null;
   if(!S.cur||!S.cur.m)S.cur=build(false,recent(3));
   const c=S.cur;
-  if(!c[sel])sel='m';
+  if(!c[sel]&&sel!=='r')sel='m';
   const cell=(k,label,cls,half)=>{const d=byId[c[k]];const vh=half?150:310;return `<button class="cp ${cls}${sel===k?' on':''}" data-sel="${k}" aria-pressed="${sel===k}" aria-label="${label}：${d?esc(d.n):'沒有'}">${d?`<svg aria-hidden="true" viewBox="0 0 100 ${vh}" preserveAspectRatio="xMidYMid slice">${art(d,100,vh,k)}</svg>`:''}<span class="lb">${d?esc(d.n):'沒有可用的菜'}<small>${label}${d?'':'．去冰箱點亮食材'}${S.lock[k]?'．已鎖':''}${d&&isLeaf(d)?'．會變色':''}</small></span></button>`};
   const s1=byId[c.s1],s2=byId[c.s2];
   const vc=d=>d&&d.c==='light'?'light':'dark',vl=d=>d&&d.c==='light'?'淺色蔬菜':'深色蔬菜';
   const veg=c.s2?`<div class="col">${cell('s1',vl(s1),vc(s1),1)}${cell('s2',vl(s2),vc(s2),1)}</div>`:cell('s1',sideM?'蔬菜':vl(s1),vc(s1));
   const pro=c.x?`<div class="col">${cell('m','主菜','m',1)}${cell('x',S.must==='egg'?'蛋':'固定菜','xx',1)}</div>`:cell('m','主菜','m');
-  $('#box').innerHTML=`<div class="cp rice" role="img" aria-label="白飯，約一個拳頭"><svg aria-hidden="true" viewBox="0 0 100 310" preserveAspectRatio="xMidYMid slice"><rect width="100" height="310" fill="#fffdf8"/>${P.grains(rng('rice'),100,310)}</svg><span class="lb">白飯<small>約一個拳頭</small></span></div>${veg}${pro}`;
-  const sd=byId[c[sel]];
+  const hasStarch=D.some(d=>d.t==='r'&&ok(d,false)),rd=byId[c.r];
+  const riceLb=`<span class="lb">${rd?esc(rd.n):'白飯'}<small>${rd?'飯加澱粉約一個拳頭':'約一個拳頭'}${S.lock.r?'．已鎖':''}</small></span>`;
+  const riceSvg=`<svg aria-hidden="true" viewBox="0 0 100 310" preserveAspectRatio="xMidYMid slice">${riceArt(c.r,100,310)}</svg>`;
+  const rice=hasStarch?`<button class="cp rice${sel==='r'?' on':''}" style="cursor:pointer" data-sel="r" aria-pressed="${sel==='r'}" aria-label="飯：${rd?esc(rd.n):'白飯'}">${riceSvg}${riceLb}</button>`:`<div class="cp rice" role="img" aria-label="白飯，約一個拳頭">${riceSvg}${riceLb}</div>`;
+  if(sel==='r'&&!hasStarch)sel='m';
+  $('#box').innerHTML=rice+veg+pro;
+  const sd=sel==='r'?(byId[c.r]||{n:'白飯'}):byId[c[sel]];
   $('#selbar').innerHTML=sd?`<p>點格子選菜．已選 <b>${esc(sd.n)}</b></p><div class="sbb"><button class="sec" data-swap="${sel}">換一道</button><button class="sec" data-lock="${sel}" aria-pressed="${!!S.lock[sel]}">${S.lock[sel]?'已鎖定':'鎖定這道'}</button></div>`:'';
-  const ds=[c.m,c.s1,c.s2,c.x].map(i=>byId[i]).filter(Boolean);
+  const ds=[c.r,c.m,c.s1,c.s2,c.x].map(i=>byId[i]).filter(Boolean);
   const total=ds.reduce((a,d)=>a+d.min,0);
   const cols=ds.filter(d=>d.t==='s').map(d=>d.c);
   const has=x=>cols.includes(x);
   $('#sum').innerHTML=`<span><i class="dot" style="background:#e8e6dc;border:1px solid #bbb"></i>白飯</span><span><i class="dot" style="background:#e0a66b"></i>蛋白質</span>${sideM?'<span><i class="dot" style="background:#4f9a5e"></i>蔬菜</span><span><i class="dot" style="background:#f2c14e"></i>蛋</span>':`<span><i class="dot" style="background:${has('dark')?'#4f9a5e':'#ccc'}"></i>深色蔬菜${has('dark')?'':'（缺）'}</span><span><i class="dot" style="background:${has('light')?'#e0c14a':'#ccc'}"></i>淺色蔬菜</span>`}`;
-  $('#tips').innerHTML=`<p><b>裝盒口訣</b>飯約一個拳頭．${sideM?'蔬菜只有一道，這格裝滿一點，跟飯一樣多':'蔬菜跟飯一樣多'}．${wantX&&isProt(S.must)?`主菜加${S.must==='egg'?'蛋':esc(iname[S.must]||'')}合起來約一個掌心`:'主菜約一個掌心'}</p>${S.showOut?'<p><b>便當以外</b>每餐水果一個拳頭．早晚各一杯奶．堅果種子一茶匙</p>':''}`;
+  $('#tips').innerHTML=`<p><b>裝盒口訣</b>${rd?'飯和澱粉加起來約一個拳頭':'飯約一個拳頭'}．${sideM?'蔬菜只有一道，這格裝滿一點，跟飯一樣多':'蔬菜跟飯一樣多'}．${wantX&&isProt(S.must)?`主菜加${S.must==='egg'?'蛋':esc(iname[S.must]||'')}合起來約一個掌心`:'主菜約一個掌心'}</p>${S.showOut?'<p><b>便當以外</b>每餐水果一個拳頭．早晚各一杯奶．堅果種子一茶匙</p>':''}`;
   const mustOff=S.must&&!S.have.includes(S.must)?`<p class="hint">冰箱裡現在沒有「${esc(iname[S.must]||'')}」，「一定要有」的規則先暫停。</p>`:'';
   const darkPool=D.filter(d=>d.t==='s'&&d.c==='dark'&&ok(d,false));
   $('#todayHint').innerHTML=mustOff+(darkPool.length&&darkPool.every(isLeaf)?`<p class="hint">現在深色蔬菜只有葉菜可選。下次可以順手買<b>紅蘿蔔</b>或<b>花椰菜</b>，很耐蒸、顏色也不太會變，菜色會多很多。</p>`:'');
@@ -629,6 +642,8 @@ let sel='m';
 $('#v-today').addEventListener('click',e=>{
   const sl=e.target.closest('[data-sel]');if(sl){sel=sl.dataset.sel;renderToday();return}
   const sw=e.target.closest('[data-swap]'),lk=e.target.closest('[data-lock]');
+  if(sw&&sw.dataset.swap==='r'){const old=S.cur.r||null;const opts=[null,...D.filter(d=>d.t==='r'&&ok(d,false)).map(d=>d.id)].filter(x=>x!==old);
+    S.cur={...S.cur,r:pick(opts)};renderToday();return}
   if(sw){const k=sw.dataset.swap;const old=S.cur[k];const keep={...S.cur};delete keep[k];
     let n;for(let i=0;i<10;i++){n=build(false,recent(3),keep,[old]);if(n[k]&&n[k]!==old)break}
     if(!n[k]||n[k]===old){toast('冰箱裡的食材只能變出這道了');return}
@@ -642,7 +657,7 @@ function spin(fin,keep){
   if(spinning)return;
   if(!window.matchMedia||matchMedia('(prefers-reduced-motion: reduce)').matches){S.cur=fin;renderToday();return}
   spinning=true;const ks=SL.filter(k=>fin[k]&&!keep[k]);
-  const pool=k=>D.filter(d=>ok(d,false)&&(k==='m'?d.t==='m':k==='x'?(S.must&&d.ing.includes(S.must)):d.t==='s'));
+  const pool=k=>D.filter(d=>ok(d,false)&&(k==='m'?d.t==='m':k==='x'?(S.must&&d.ing.includes(S.must)):k==='r'?d.t==='r':d.t==='s'));
   let t=0;$('#box').classList.add('spin');
   const iv=setInterval(()=>{t+=90;const cur={...fin};ks.forEach((k,i)=>{if(t<450+i*320){const p=pool(k);if(p.length)cur[k]=pick(p).id}});
     S.cur=cur;renderToday();if(t>=450+ks.length*320){clearInterval(iv);S.cur=fin;$('#box').classList.remove('spin');spinning=false;renderToday()}},90)}
@@ -681,18 +696,18 @@ $('#shop').addEventListener('click',e=>{if(!e.target.closest('#copyShop'))return
   navigator.clipboard.writeText(t).then(()=>toast('已複製，可以貼到備忘錄')).catch(()=>toast('這裡不能複製，正式版就可以'))});
 
 /* ---------- 菜色庫 ---------- */
-const F=[['all','全部'],['m','主菜'],['s','配菜'],['can','冰箱做得出來'],['fast','10 分鐘內'],['fav','收藏'],['ban','不出現的']];
+const F=[['all','全部'],['m','主菜'],['s','配菜'],['r','澱粉'],['can','冰箱做得出來'],['fast','10 分鐘內'],['fav','收藏'],['ban','不出現的']];
 let filt='all';
 function renderLib(){
   $('#filters').innerHTML=F.map(([k,n])=>`<button data-f="${k}" aria-pressed="${filt===k}">${n}</button>`).join('');
   const q=$('#q').value.trim();
   const list=D.filter(d=>{
-    if(filt==='m'&&d.t!=='m')return false;if(filt==='s'&&d.t!=='s')return false;
+    if(filt==='m'&&d.t!=='m')return false;if(filt==='s'&&d.t!=='s')return false;if(filt==='r'&&d.t!=='r')return false;
     if(filt==='can'&&!ok(d,false))return false;if(filt==='fast'&&d.min>10)return false;
     if(filt==='fav'&&!S.fav.includes(d.id))return false;if(filt==='ban'&&!S.ban.includes(d.id))return false;
     if(q&&!(d.n.includes(q)||d.ing.some(i=>(iname[i]||'').includes(q))))return false;return true});
   $('#libCount').textContent=`共 ${D.length} 道菜，每道都適合前一晚煮、隔天電鍋蒸。現在顯示 ${list.length} 道。`;
-  $('#lib').innerHTML=list.map(d=>{const cls=d.t==='m'?'m':d.c;const lab=d.t==='m'?'主菜':d.c==='dark'?'深色蔬菜':'淺色蔬菜';const fav=S.fav.includes(d.id),ban=S.ban.includes(d.id);
+  $('#lib').innerHTML=list.map(d=>{const cls=d.t==='m'?'m':d.t==='r'?'light':d.c;const lab=d.t==='m'?'主菜':d.t==='r'?'澱粉':d.c==='dark'?'深色蔬菜':'淺色蔬菜';const fav=S.fav.includes(d.id),ban=S.ban.includes(d.id);
     return `<details class="${ban?'off':''}"><summary><div><b>${esc(d.n)}</b><span class="pill ${cls}">${lab}</span></div><span>${d.min} 分鐘${fav?'．收藏':''}</span></summary><div class="body"><p class="ing">${d.gen?'萬用做法．':''}食材：${d.ing.map(i=>esc(iname[i]||'')).join('、')}${d.sea?'．調味：'+d.sea.map(sname).join('、'):''}${d.opt?'．可加：'+Object.keys(d.opt).map(sname).join('、'):''}</p>${subs(d).map(t=>`<p class="tip">${esc(t)}</p>`).join('')}<ol class="st">${d.st.map(s=>`<li>${esc(s)}</li>`).join('')}</ol>${d.tip?`<p class="tip">${esc(d.tip)}</p>`:''}${isLeaf(d)?`<p class="warn">${LEAF}</p>`:''}<div class="row"><button class="sec" data-fav="${d.id}">${fav?'取消收藏':'收藏（更常抽到）'}</button><button class="sec" data-ban="${d.id}">${ban?'恢復這道':'不要再出現'}</button></div></div></details>`}).join('')||'<p class="vp">沒有符合的菜。</p>'}
 $('#filters').addEventListener('click',e=>{const b=e.target.closest('[data-f]');if(b){filt=b.dataset.f;renderLib()}});
 $('#q').addEventListener('input',renderLib);
@@ -713,7 +728,7 @@ function renderFridge(){
   $('#showOut').checked=!!S.showOut;
   if(typeof Sync!=='undefined')Sync.ui();
   const h=[...S.hist].reverse().slice(0,14);
-  $('#hist').innerHTML=h.length?h.map(x=>{const d=new Date(x.d+'T00:00');return `<li><small>${md(d)} 週${WK[d.getDay()]}</small>${[x.m,x.s1,x.s2,x.x].map(id=>byId[id]?esc(byId[id].n):'').filter(Boolean).join('、')}</li>`}).join(''):'<li style="color:var(--mute)">按下「就做這個」後，會記在這裡。</li>'}
+  $('#hist').innerHTML=h.length?h.map(x=>{const d=new Date(x.d+'T00:00');return `<li><small>${md(d)} 週${WK[d.getDay()]}</small>${[x.r,x.m,x.s1,x.s2,x.x].map(id=>byId[id]?esc(byId[id].n):'').filter(Boolean).join('、')}</li>`}).join(''):'<li style="color:var(--mute)">按下「就做這個」後，會記在這裡。</li>'}
 $('#ings').addEventListener('click',e=>{const b=e.target.closest('[data-ing]');if(!b)return;const id=b.dataset.ing;
   if(e.target.closest('.x')){S.customIng=S.customIng.filter(i=>i.id!==id);S.have=S.have.filter(x=>x!==id);rebuild();save();renderFridge();toast('已刪除');return}
   S.have=S.have.includes(id)?S.have.filter(x=>x!==id):[...S.have,id];save();renderFridge()});
@@ -780,7 +795,7 @@ function refresh(){const v=(document.querySelector('nav [aria-current]')||{datas
 const IDB=(()=>{let dbp=null;const open=()=>dbp||(dbp=new Promise((res,rej)=>{try{const q=indexedDB.open('bento',1);q.onupgradeneeded=()=>q.result.createObjectStore('ph');q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)}catch(e){rej(e)}}));
   const tx=(m,f)=>open().then(db=>new Promise((res,rej)=>{const t=db.transaction('ph',m),st=t.objectStore('ph'),q=f(st);t.oncomplete=()=>res(q&&q.result);t.onerror=()=>rej(t.error)}));
   return{get:k=>tx('readonly',s=>s.get(k)).catch(()=>null),put:(k,v)=>tx('readwrite',s=>s.put(v,k)).catch(()=>null),del:k=>tx('readwrite',s=>s.delete(k)).catch(()=>null)}})();
-const dishesOf=h=>[h.m,h.s1,h.s2,h.x].map(i=>byId[i]).filter(Boolean);
+const dishesOf=h=>[h.r,h.m,h.s1,h.s2,h.x].map(i=>byId[i]).filter(Boolean);
 function nextWd(ds){const d=new Date(ds+'T00:00');return ymd(nextWorkday(d))}
 function streak(){let best=0,cur=0,prev=null;for(const h of S.hist){cur=prev&&nextWd(prev)===h.d?cur+1:1;best=Math.max(best,cur);prev=h.d}return best}
 function stats(){const ids=new Set(),hs=S.hist;let egg=0,fish=0;hs.forEach(h=>{dishesOf(h).forEach(d=>{ids.add(d.id);if(d.ing.includes('egg'))egg++;if(d.ing.includes('fish'))fish++})});
@@ -798,7 +813,7 @@ function showStamp(t){const el=$('#newstamp');el.innerHTML=stampSvg(t,true)+`<p>
 function miniBox(h){const cellA=(id,key,half)=>{const d=byId[id];if(!d)return '<div></div>';const vh=half?150:310;return `<div><svg viewBox="0 0 100 ${vh}" preserveAspectRatio="xMidYMid slice">${art(d,100,vh,key)}</svg></div>`};
   const veg=h.s2?`<div class="col" style="display:grid;grid-template-rows:1fr 1fr">${cellA(h.s1,'s1',1)}${cellA(h.s2,'s2',1)}</div>`:cellA(h.s1,'s1');
   const pro=h.x?`<div class="col" style="display:grid;grid-template-rows:1fr 1fr">${cellA(h.m,'m',1)}${cellA(h.x,'x',1)}</div>`:cellA(h.m,'m');
-  return `<div class="mini" role="img" aria-label="便當示意圖"><div><svg viewBox="0 0 100 310" preserveAspectRatio="xMidYMid slice"><rect width="100" height="310" fill="#fffdf8"/>${P.grains(rng('rice'),100,310)}</svg></div>${veg}${pro}</div>`}
+  return `<div class="mini" role="img" aria-label="便當示意圖"><div><svg viewBox="0 0 100 310" preserveAspectRatio="xMidYMid slice">${riceArt(h.r,100,310)}</svg></div>${veg}${pro}</div>`}
 function renderDiary(){
   const st=stats(),own=earned();
   $('#dsum').textContent=st.n?`已經帶了 ${st.n} 個便當，吃過 ${st.u} 道不同的菜，最長連續 ${st.st} 個工作天。`:'按「就做這個」之後，每天的便當會記在這裡，也可以加照片、寫一句話。';
