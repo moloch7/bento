@@ -755,8 +755,9 @@ $('#login').addEventListener('click',()=>Sync.isIn()?Sync.signOut():Sync.signIn(
 /* ---------- Google 同步（Firebase，與小本本共用專案） ---------- */
 const Sync=(()=>{
   let fb=null,user=null,ref=null,unsub=null,timer=null;
-  const cfg=()=>window.FIREBASE_CONFIG&&window.FIREBASE_CONFIG.apiKey?window.FIREBASE_CONFIG:null;
-  const live=()=>/github\.io$/.test(location.hostname);
+  // 在 Netlify 上，登入流程走自己的網址（_redirects 轉給 Firebase），iPhone 主畫面 App 才能登入
+  const cfg=()=>{const c=window.FIREBASE_CONFIG;if(!c||!c.apiKey)return null;return /netlify\.app$/.test(location.hostname)?Object.assign({},c,{authDomain:location.host}):c};
+  const live=()=>/(github\.io|netlify\.app)$/.test(location.hostname);
   const V='10.14.1',src=n=>`https://cdn.jsdelivr.net/npm/firebase@${V}/firebase-${n}-compat.js`;
   const loadJs=u=>new Promise((res,rej)=>{const e=document.createElement('script');e.src=u;e.onload=res;e.onerror=rej;document.head.appendChild(e)});
   async function init(){ui();if(!cfg()||!live())return;
@@ -774,7 +775,7 @@ const Sync=(()=>{
   function push(){if(!ref)return;const x={};SYNCK.forEach(k=>x[k]=S[k]);if(!S.updated)S.updated=Date.now();
     ref.set({data:JSON.stringify(x),updated:S.updated}).catch(()=>{})}
   function signIn(){
-    if(!live()){$('#syncMsg').textContent='預覽版不能登入，請到正式網址 moloch7.github.io/bento 登入。';return}
+    if(!live()){$('#syncMsg').textContent='預覽版不能登入，請到正式網址登入。';return}
     if(!fb){toast('同步還在準備中，請稍後再試');return}
     const p=new fb.auth.GoogleAuthProvider(),sa=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
     (sa?fb.auth().signInWithRedirect(p):fb.auth().signInWithPopup(p).catch(e=>e.code==='auth/popup-blocked'?fb.auth().signInWithRedirect(p):Promise.reject(e)))
