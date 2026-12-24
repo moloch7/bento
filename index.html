@@ -191,7 +191,7 @@ header svg{display:block;margin-top:2px}
 .sync{background:var(--dark);color:var(--ink);padding:20px 16px 16px;margin:26px 0;transform:rotate(.8deg);box-shadow:0 8px 14px -10px #0006}
 .sync h3{font-size:21px;font-weight:700}
 .sync p{margin:6px 0 12px;font-size:14px;opacity:.9}
-.sync button{background:var(--card);color:var(--ink);border:2px solid var(--ink)}
+.sync .eh{margin:16px 0 6px}.sync .ef{display:block;width:100%;font:inherit;font-size:16px;border:2px solid var(--ink);background:var(--card);color:var(--ink);padding:10px 12px;margin-bottom:8px;resize:none}.sync button{background:var(--card);color:var(--ink);border:2px solid var(--ink)}
 </style>
 <style>
 .stamps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px 6px;margin:10px 0 6px}
@@ -256,7 +256,9 @@ header svg{display:block;margin-top:2px}
     </div>
     <label class="chk"><input type="checkbox" id="showOut"> 顯示「便當以外」的提醒（水果、奶、堅果）</label>
   </div>
-  <div class="sync"><h3>Google 登入同步</h3><p id="syncMsg">登入後，手機和電腦看到的冰箱、收藏、紀錄都會一樣。</p><button id="login">用 Google 登入</button></div>
+  <div class="sync"><h3>登入同步</h3><p id="syncMsg">登入後，手機和電腦看到的冰箱、收藏、紀錄都會一樣。</p><button id="login">用 Google 登入</button>
+  <div id="eBox"><p class="eh">或用 Email 收信登入，不用輸入 Google 密碼：</p><input class="ef" id="eMail" type="email" inputmode="email" autocomplete="email" placeholder="你的 Email"><button id="eSend">寄登入信</button>
+  <div id="ePaste" hidden><p class="eh">收到信後，在信裡的登入連結上<b>長按 →「拷貝連結」</b>，回到這裡貼上。（用 Safari 開的話，直接點連結也可以）</p><textarea class="ef" id="eLink" rows="3" placeholder="把登入連結貼在這裡"></textarea><button id="eGo">登入</button></div></div></div>
   <h3 class="sub">最近帶過的便當</h3>
   <ul class="hist" id="hist"></ul>
 </div></section>
@@ -761,7 +763,7 @@ const Sync=(()=>{
   const loadJs=u=>new Promise((res,rej)=>{const e=document.createElement('script');e.src=u;e.onload=res;e.onerror=rej;document.head.appendChild(e)});
   async function init(){ui();if(!cfg()||!live())return;
     try{for(const n of['app','auth','firestore'])await loadJs(src(n));
-      fb=window.firebase;fb.initializeApp(cfg());fb.auth().getRedirectResult().catch(()=>{});
+      fb=window.firebase;fb.initializeApp(cfg());fb.auth().getRedirectResult().catch(()=>{});linkFromUrl();
       fb.auth().onAuthStateChanged(u=>{user=u;u?start():stop();ui()})}catch(e){fb=null}}
   function start(){stop();ref=fb.firestore().collection('users').doc(user.uid).collection('apps').doc('bento');
     unsub=ref.onSnapshot(d=>{const r=d.exists?d.data():null,ru=r?+r.updated||0:0;
@@ -780,7 +782,25 @@ const Sync=(()=>{
     (sa?fb.auth().signInWithRedirect(p):fb.auth().signInWithPopup(p).catch(e=>e.code==='auth/popup-blocked'?fb.auth().signInWithRedirect(p):Promise.reject(e)))
       .then(()=>toast('登入成功，開始同步')).catch(()=>toast('登入沒有完成，請再試一次'))}
   function signOut(){if(fb)fb.auth().signOut().then(()=>toast('已登出，資料仍保留在這支手機'))}
-  function ui(){const m=$('#syncMsg'),b=$('#login');if(!m)return;
+  const EKEY='bento-email';
+  function sendLink(){
+    if(!live()){$('#syncMsg').textContent='預覽版不能登入，請到正式網址 moloch7.github.io/bento 登入。';return}
+    if(!fb){toast('同步還在準備中，請稍後再試');return}
+    const m=$('#eMail').value.trim();if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(m)){toast('Email 好像打錯了');return}
+    fb.auth().sendSignInLinkToEmail(m,{url:location.origin+location.pathname,handleCodeInApp:true})
+      .then(()=>{try{localStorage.setItem(EKEY,m)}catch(e){}$('#ePaste').hidden=false;toast('登入信寄出了，沒收到記得看垃圾郵件')})
+      .catch(()=>toast('寄信沒有成功，請稍後再試'))}
+  function emailIn(link,m){
+    if(!fb){toast('同步還在準備中，請稍後再試');return}
+    if(!link||!fb.auth().isSignInWithEmailLink(link)){toast('這不是登入連結，請再拷貝一次');return}
+    if(!m)m=localStorage.getItem(EKEY)||prompt('請輸入收到登入信的 Email')||'';
+    if(!m){toast('要輸入 Email 才能登入');return}
+    fb.auth().signInWithEmailLink(m,link).then(()=>{try{localStorage.removeItem(EKEY)}catch(e){}toast('登入成功，開始同步')})
+      .catch(e=>toast(e&&e.code==='auth/invalid-action-code'?'連結過期或用過了，請再寄一次':'登入沒有完成，請再試一次'))}
+  function linkFromUrl(){if(fb.auth().isSignInWithEmailLink(location.href)){const u=location.href;history.replaceState(null,'',location.pathname);emailIn(u,localStorage.getItem(EKEY)||'')}}
+  document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('#eSend,#eGo');if(!t)return;
+    if(t.id==='eSend')sendLink();else emailIn($('#eLink').value.trim(),$('#eMail').value.trim())});
+  function ui(){const m=$('#syncMsg'),b=$('#login');if(!m)return;const x=$('#eBox');if(x){x.hidden=!!user;const em=(()=>{try{return localStorage.getItem('bento-email')||''}catch(e){return''}})();if(em&&!$('#eMail').value){$('#eMail').value=em;$('#ePaste').hidden=false}}
     if(user){m.textContent=`已登入 ${user.email||''}。冰箱、調味料、收藏、固定規則和紀錄會自動同步。`;b.textContent='登出'}
     else{m.textContent='登入後，手機和電腦看到的冰箱、收藏、紀錄都會一樣。';b.textContent='用 Google 登入'}}
   const pref=day=>fb.firestore().collection('users').doc(user.uid).collection('bentoPhotos').doc(day);
