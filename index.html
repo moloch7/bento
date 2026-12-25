@@ -766,7 +766,7 @@ const Sync=(()=>{
     try{for(const n of['app','auth','firestore'])await loadJs(src(n));
       fb=window.firebase;fb.initializeApp(cfg());fb.auth().getRedirectResult().catch(()=>{});linkFromUrl();
       fb.auth().onAuthStateChanged(u=>{user=u;u?start():stop();ui()})}catch(e){fb=null}}
-  function start(){stop();ref=fb.firestore().collection('users').doc(user.uid).collection('apps').doc('bento');
+  function start(){stop();ref=fb.firestore().collection('users').doc(user.uid).collection('apps').doc('bento');setTimeout(upAll,2500);
     unsub=ref.onSnapshot(d=>{const r=d.exists?d.data():null,ru=r?+r.updated||0:0;
       if(r&&ru>(S.updated||0)){let x;try{x=JSON.parse(r.data)}catch(e){return}
         SYNCK.forEach(k=>{if(k in x)S[k]=x[k]});S.updated=ru;lastSync=syncJSON();rebuild();
@@ -805,6 +805,12 @@ const Sync=(()=>{
     if(user){m.textContent=`已登入 ${user.email||''}。冰箱、調味料、收藏、固定規則和紀錄會自動同步。`;b.textContent='登出'}
     else{m.textContent='登入後，手機和電腦看到的冰箱、收藏、紀錄都會一樣。';b.textContent='用 Google 登入'}}
   const pref=day=>fb.firestore().collection('users').doc(user.uid).collection('bentoPhotos').doc(day);
+  // 登入後，把這支手機裡還沒上雲端的便當照片補傳上去（以前沒登入時拍的照片）
+  async function upAll(){if(!user||!fb)return;let n=0;
+    for(const k of await IDB.keys()){if(!/^ph-/.test(k))continue;const day=k.slice(3);
+      try{const d=await pref(day).get();if(d.exists)continue;const v=await IDB.get(k);if(!v)continue;await pref(day).set({data:v});n++;
+        const h=S.hist.find(x=>x.d===day);if(h&&!h.ph){h.ph=1;save()}}catch(e){}}
+    if(n)toast(`已把 ${n} 張便當照片存到雲端`)}
   function putPhoto(day,v){if(user&&fb)pref(day).set({data:v}).catch(()=>{})}
   function delPhoto(day){if(user&&fb)pref(day).delete().catch(()=>{})}
   function getPhoto(day){if(user&&fb)pref(day).get().then(d=>{const v=d.exists&&d.data().data;if(v){IDB.put('ph-'+day,v);showPh(day,v)}}).catch(()=>{})}
@@ -815,7 +821,7 @@ function refresh(){const v=(document.querySelector('nav [aria-current]')||{datas
 /* ---------- 便當手帳＋集點章 ---------- */
 const IDB=(()=>{let dbp=null;const open=()=>dbp||(dbp=new Promise((res,rej)=>{try{const q=indexedDB.open('bento',1);q.onupgradeneeded=()=>q.result.createObjectStore('ph');q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)}catch(e){rej(e)}}));
   const tx=(m,f)=>open().then(db=>new Promise((res,rej)=>{const t=db.transaction('ph',m),st=t.objectStore('ph'),q=f(st);t.oncomplete=()=>res(q&&q.result);t.onerror=()=>rej(t.error)}));
-  return{get:k=>tx('readonly',s=>s.get(k)).catch(()=>null),put:(k,v)=>tx('readwrite',s=>s.put(v,k)).catch(()=>null),del:k=>tx('readwrite',s=>s.delete(k)).catch(()=>null)}})();
+  return{keys:()=>tx('readonly',s=>s.getAllKeys()).catch(()=>[]),get:k=>tx('readonly',s=>s.get(k)).catch(()=>null),put:(k,v)=>tx('readwrite',s=>s.put(v,k)).catch(()=>null),del:k=>tx('readwrite',s=>s.delete(k)).catch(()=>null)}})();
 const dishesOf=h=>[h.r,h.m,h.s1,h.s2,h.x].map(i=>byId[i]).filter(Boolean);
 function nextWd(ds){const d=new Date(ds+'T00:00');return ymd(nextWorkday(d))}
 function streak(){let best=0,cur=0,prev=null;for(const h of S.hist){cur=prev&&nextWd(prev)===h.d?cur+1:1;best=Math.max(best,cur);prev=h.d}return best}
