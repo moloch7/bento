@@ -757,8 +757,9 @@ $('#login').addEventListener('click',()=>Sync.isIn()?Sync.signOut():Sync.signIn(
 /* ---------- Google 同步（Firebase，與小本本共用專案） ---------- */
 const Sync=(()=>{
   let fb=null,user=null,ref=null,unsub=null,timer=null;
-  const cfg=()=>window.FIREBASE_CONFIG&&window.FIREBASE_CONFIG.apiKey?window.FIREBASE_CONFIG:null;
-  const live=()=>/github\.io$/.test(location.hostname);
+  // 在 Cloudflare（pages.dev）上，登入流程走自己的網址（functions/__ 會轉給 Firebase），iPhone 主畫面 App 才不會登入失敗
+  const cfg=()=>{const c=window.FIREBASE_CONFIG;if(!c||!c.apiKey)return null;return /pages\.dev$/.test(location.hostname)?Object.assign({},c,{authDomain:location.host}):c};
+  const live=()=>/(github\.io|pages\.dev)$/.test(location.hostname);
   const V='10.14.1',src=n=>`https://cdn.jsdelivr.net/npm/firebase@${V}/firebase-${n}-compat.js`;
   const loadJs=u=>new Promise((res,rej)=>{const e=document.createElement('script');e.src=u;e.onload=res;e.onerror=rej;document.head.appendChild(e)});
   async function init(){ui();if(!cfg()||!live())return;
@@ -776,7 +777,7 @@ const Sync=(()=>{
   function push(){if(!ref)return;const x={};SYNCK.forEach(k=>x[k]=S[k]);if(!S.updated)S.updated=Date.now();
     ref.set({data:JSON.stringify(x),updated:S.updated}).catch(()=>{})}
   function signIn(){
-    if(!live()){$('#syncMsg').textContent='預覽版不能登入，請到正式網址 moloch7.github.io/bento 登入。';return}
+    if(!live()){$('#syncMsg').textContent='預覽版不能登入，請到正式網址 bento-day.pages.dev 登入。';return}
     if(!fb){toast('同步還在準備中，請稍後再試');return}
     const p=new fb.auth.GoogleAuthProvider(),sa=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
     (sa?fb.auth().signInWithRedirect(p):fb.auth().signInWithPopup(p).catch(e=>e.code==='auth/popup-blocked'?fb.auth().signInWithRedirect(p):Promise.reject(e)))
@@ -784,7 +785,7 @@ const Sync=(()=>{
   function signOut(){if(fb)fb.auth().signOut().then(()=>toast('已登出，資料仍保留在這支手機'))}
   const EKEY='bento-email';
   function sendLink(){
-    if(!live()){$('#syncMsg').textContent='預覽版不能登入，請到正式網址 moloch7.github.io/bento 登入。';return}
+    if(!live()){$('#syncMsg').textContent='預覽版不能登入，請到正式網址 bento-day.pages.dev 登入。';return}
     if(!fb){toast('同步還在準備中，請稍後再試');return}
     const m=$('#eMail').value.trim();if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(m)){toast('Email 好像打錯了');return}
     fb.auth().sendSignInLinkToEmail(m,{url:location.origin+location.pathname,handleCodeInApp:true})
@@ -861,7 +862,7 @@ function go(v){document.querySelectorAll('.view').forEach(s=>s.hidden=s.id!=='v-
 document.querySelector('nav').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(b)go(b.dataset.v)});
 lastSync=syncJSON();
 renderToday();renderFridge();Sync.init();
-if('serviceWorker' in navigator&&location.protocol==='https:'&&/github\.io$/.test(location.hostname)){try{navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}}
+if('serviceWorker' in navigator&&location.protocol==='https:'&&/(github\.io|pages\.dev)$/.test(location.hostname)){try{navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}}
 }
 </script>
 </body>
