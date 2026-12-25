@@ -14,7 +14,17 @@
 <meta name="apple-mobile-web-app-title" content="每天吃健康">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=LXGW+WenKai+TC:wght@400;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=LXGW+WenKai+TC:wght@400;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<meta name="description" content="點亮冰箱裡有的食材，拉一下就抽出一份便當：飯、主菜、青菜都配好，附做法。">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="每天吃健康">
+<meta property="og:title" content="每天吃健康｜今天便當帶什麼，拉一下就知道">
+<meta property="og:description" content="點亮冰箱裡有的食材，拉一下就抽出一份便當：飯、主菜、青菜都配好，附做法。">
+<meta property="og:url" content="https://bento-day.pages.dev/">
+<meta property="og:image" content="https://bento-day.pages.dev/og.png">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta property="og:locale" content="zh_TW">
+<meta name="twitter:card" content="summary_large_image">
 <style>
 :root{color-scheme:light;--bg:light-dark(#fbf7ee,#211c16);--dotc:light-dark(#d6cab2,#3a3228);--ink:light-dark(#3a3127,#efe6d6);--mute:light-dark(#7a6a53,#b9ab94);--yolk:light-dark(#ffe38a,#6b5a1e);--green:light-dark(#3f6b4d,#9fd3ae);--tomato:light-dark(#d9573a,#ff8a6b);--card:light-dark(#fffdf8,#2b251e);--line:light-dark(#d9ccb3,#4a4034);--main:light-dark(#ffe38a,#5e5020);--dark:light-dark(#c4e8cf,#244633);--light:light-dark(#fbd3dc,#4f2c35);--nav:light-dark(#f1e8d6,#1a1611)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:light}
@@ -60,8 +70,8 @@ header svg{display:block;margin-top:2px}
 .cp .lb small{display:block;font-size:11px;font-weight:400;color:#6e5f49}
 .cp.on{border-color:#d9573a;box-shadow:0 0 0 3px #d9573a}
 .cp.rice{cursor:default}
-.selbar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:12px}
-.selbar p{margin:0;font-size:15px;color:var(--mute)}.selbar p b{color:var(--ink)}
+.selbar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:12px;min-height:46px}.sbb{flex:none}
+.selbar p{line-height:1.35;margin:0;font-size:15px;color:var(--mute)}.selbar p b{color:var(--ink)}
 .sbb{display:flex;gap:8px}.sbb button{min-height:42px;font-size:15px;padding:0 14px}
 .sbb button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 .slot{position:relative;padding:22px 16px 14px;box-shadow:0 8px 14px -10px #0006;display:flex;flex-direction:column;gap:2px;color:#3a3127}
@@ -89,9 +99,18 @@ header svg{display:block;margin-top:2px}
 .pri{background:var(--tomato);color:#fff;border:2px solid var(--ink)!important;box-shadow:3px 3px 0 var(--ink)}
 .sec{background:var(--card);color:var(--ink);border:2px solid var(--ink)}
 .hint{background:var(--card);border:2px dashed var(--line);padding:10px 12px;border-radius:12px;font-size:15px;margin:14px 0}
+.lb{text-wrap:balance}.cp .lb small i{font-style:normal;color:#b5452c}
+.box{box-shadow:0 14px 18px -14px #3a312766}
+.acts button,.sbb button,.lever,.cp,nav button,.ings button{transition:transform .12s}.acts button:active,.sbb button:active,.ings button:active{transform:translateY(2px)}
+.box.spin~.lever{pointer-events:none}.acts.busy .pri{opacity:.45}
+.intro{background:var(--main);padding:16px 16px 14px;margin:14px 0 18px;transform:rotate(-.6deg);box-shadow:0 8px 14px -10px #0006;position:relative}
+.intro::before{content:"";position:absolute;top:-10px;left:50%;width:84px;height:20px;margin-left:-42px;background:#e86f51;opacity:.78;transform:rotate(-3deg)}
+.intro h3{font-size:19px;margin-bottom:6px}.intro ol{margin:0 0 10px;padding-left:22px;font-size:16px}.intro .sbb button{min-height:44px}
+@media (max-width:374px){.lever{width:32px}.lever .base{left:4px}.lever .stick{left:12px}.lever .ball{left:1px}.cp .lb{font-size:13px;padding:2px 3px;left:3px;right:3px}.box{padding:8px;gap:6px}.sbb button{padding:0 10px}}
 </style>
 <main>
 <section class="view" id="v-today"><div class="wrap">
+  <div id="intro"></div>
   <div class="day"><h2 id="dayTitle">今天做這份</h2><span id="dayNote"></span></div>
   <div class="slotwrap"><div class="box" id="box"></div><button class="lever" id="lever" aria-label="拉一下，全部重抽"><span class="stick"></span><span class="ball"></span><span class="base"></span></button></div>
   <div class="acts"><button class="sec" id="reroll">拉一下重抽</button><button class="pri" id="decide">就做這個</button></div>
@@ -149,7 +168,7 @@ header svg{display:block;margin-top:2px}
 </div></section>
 
 <style>
-.filters{display:flex;gap:8px;overflow-x:auto;padding:4px 0 10px;scrollbar-width:none}
+.filters{-webkit-mask:linear-gradient(90deg,#000 88%,transparent);mask:linear-gradient(90deg,#000 88%,transparent);padding-right:44px!important;display:flex;gap:8px;overflow-x:auto;padding:4px 0 10px;scrollbar-width:none}
 .filters button{flex:none;min-height:38px;border-radius:99px;background:var(--card);border:1px solid var(--line);font-size:14px;font-weight:700}
 .filters button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .search{width:100%;min-height:44px;font-size:16px;border:1px solid var(--line);border-radius:12px;padding:0 14px;background:var(--bg);margin-bottom:8px}
@@ -183,7 +202,9 @@ header svg{display:block;margin-top:2px}
 .hist li{padding:8px 0;border-top:1px solid var(--line)}
 .hist small{color:var(--mute);margin-right:8px}
 .add{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 6px}.add select{min-height:44px;font-size:16px;border:1px solid var(--line);border-radius:12px;padding:0 10px;background:var(--bg)}.add input{flex:1 1 150px;min-height:44px;font-size:16px;border:1px solid var(--line);border-radius:12px;padding:0 14px;background:var(--bg)}
-.ings .x{margin-left:6px;opacity:.6;font-weight:400}
+.ings .x{display:inline-grid;place-items:center;width:40px;height:40px;margin:0 -14px 0 0;opacity:.7;font-weight:400}.ings .x.sure{opacity:1;color:#c0392b;font-weight:700}
+.ings h4{flex-basis:100%;margin:8px 0 -2px;font-size:15px;color:var(--mute);font-weight:700}
+.more{width:100%;margin:6px 0 10px}
 .rule{background:var(--main);padding:18px 16px 12px;transform:rotate(-.6deg);box-shadow:0 8px 14px -10px #0006}
 .rule select{width:100%;min-height:44px;font-size:16px;border:2px solid var(--ink);border-radius:12px;padding:0 10px;background:var(--card);margin:6px 0 8px}
 .rl{font-weight:700;font-size:17px}
@@ -237,14 +258,14 @@ header svg{display:block;margin-top:2px}
   <div class="ings" id="ings"></div>
   <form class="add" id="addIng"><input id="ingName" maxlength="10" placeholder="新增食材，例如：鮭魚" aria-label="新增食材"><select id="ingCat" aria-label="是哪一類">
     <option value="meat">肉類</option><option value="sea">海鮮</option><option value="soy">豆製品</option><option value="dark">深色蔬菜</option><option value="light">淺色蔬菜</option><option value="starch">澱粉</option></select><button class="sec" type="submit">新增</button></form>
-  <p class="vp" style="font-size:14px">新增後會自動套用萬用做法，馬上多幾道菜可以抽。想要更道地的做法，按下面的按鈕複製一段話貼給 Claude。</p>
-  <div class="acts"><button class="sec" id="askClaude">請 Claude 寫專屬食譜</button></div>
+  <p class="vp" style="font-size:14px">新增後會自動套用萬用做法，馬上多幾道菜可以抽。想要更道地的做法，按下面的按鈕複製一段話，貼給 Claude、ChatGPT 或 Gemini 都可以。</p>
+  <div class="acts"><button class="sec" id="askClaude">複製「請 AI 寫食譜」的話</button></div>
   <p class="hint" id="askText" hidden></p>
   <h3 class="sub">調味料</h3>
   <p class="vp">油、鹽、糖、醬油、蒜、蔥、米酒、太白粉、黑胡椒當作家裡都有。下面這些點亮代表家裡有，沒有的就不會抽到非用不可的菜。</p>
   <div class="ings" id="seas"></div>
   <form class="add" id="addSea"><input id="seaName" maxlength="12" placeholder="新增調味料，例如：鹽麴" aria-label="新增調味料"><button class="sec" type="submit">新增</button></form>
-  <p class="vp" style="font-size:14px">自己新增的調味料會記在這裡。想要有用到它的菜，跟 Claude 說一聲，就能寫進菜色庫。</p>
+  <p class="vp" style="font-size:14px">自己新增的調味料先當備忘，目前還不會影響抽到的菜。</p>
   <h3 class="sub">我的固定規則</h3>
   <div class="rule">
     <label class="rl" for="mustSel">每份便當一定要有</label>
@@ -256,7 +277,7 @@ header svg{display:block;margin-top:2px}
     </div>
     <label class="chk"><input type="checkbox" id="showOut"> 顯示「便當以外」的提醒（水果、奶、堅果）</label>
   </div>
-  <div class="sync"><h3>登入同步</h3><p id="syncMsg">登入後，手機和電腦看到的冰箱、收藏、紀錄都會一樣。</p><button id="login">用 Google 登入</button>
+  <div class="sync"><h3>登入同步</h3><p id="syncMsg">沒登入時，冰箱、紀錄和照片只存在這支手機裡，換手機或清除瀏覽器資料就會不見。登入後會存到你自己的帳號，換手機也找得回來，別人看不到。</p><button id="login">用 Google 登入</button>
   <div id="eBox"><p class="eh">或用 Email 收信登入，不用輸入 Google 密碼：</p><input class="ef" id="eMail" type="email" inputmode="email" autocomplete="email" placeholder="你的 Email"><button id="eSend">寄登入信</button>
   <div id="ePaste" hidden><p class="eh">收到信後，在信裡的登入連結上<b>長按 →「拷貝連結」</b>，回到這裡貼上。（用 Safari 開的話，直接點連結也可以）</p><textarea class="ef" id="eLink" rows="3" placeholder="把登入連結貼在這裡"></textarea><button id="eGo">登入</button></div></div></div>
   <h3 class="sub">最近帶過的便當</h3>
@@ -266,16 +287,17 @@ header svg{display:block;margin-top:2px}
 
 <style>
 nav{position:fixed;left:0;right:0;bottom:0;background:var(--nav);border-top:2px dashed var(--line);display:grid;grid-template-columns:repeat(4,minmax(0,1fr));padding-bottom:env(safe-area-inset-bottom);z-index:5}
-nav button{background:none;border-radius:0;min-height:62px;font-size:16px;color:var(--mute);padding:0 4px}
-nav button[aria-current=page]{color:var(--tomato)}
+nav svg{display:block;width:26px;height:26px;margin:0 auto 1px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+nav button{line-height:1.2;background:none;border-radius:0;min-height:62px;font-size:16px;color:var(--mute);padding:0 4px}
+nav button[aria-current=page]{color:#b8432a}nav button[aria-current=page] svg{fill:#ffe38a}
 .toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translate(-50%,20px);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:12px;font-size:15px;opacity:0;transition:.25s;pointer-events:none;max-width:90vw;z-index:9}
 .toast.on{opacity:1;transform:translate(-50%,0)}
 </style>
 <nav>
-  <button data-v="today" aria-current="page">做便當</button>
-  <button data-v="lib">菜色庫</button>
-  <button data-v="diary">手帳</button>
-  <button data-v="fridge">冰箱</button>
+  <button data-v="today" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8.5c5-1 13-1 18 0l-1 9.500c-5 1.200-11 1.200-16 0z"/><path d="M10 8v10.500M10 13h10.500M7 5l10-1"/></svg>做便當</button>
+  <button data-v="lib"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5c3-1 6-.5 8 1 2-1.500 5-2 8-1v13c-3-1-6-.5-8 1-2-1.500-5-2-8-1z"/><path d="M12 6v13"/></svg>菜色庫</button>
+  <button data-v="diary"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.500h12.500l.5 17H6z"/><path d="M4 8h3.500M4 12h3.500M4 16h3.500M11 9h5M11 13h4"/></svg>手帳</button>
+  <button data-v="fridge"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.500h12l.3 16.500H5.800z"/><path d="M6 10h12M9 6v1.500M9 12.500v3M8 20v1.500M16 20v1.500"/></svg>冰箱</button>
 </nav>
 <div class="toast" id="toast" role="status"></div>
 
@@ -465,8 +487,9 @@ light:{n:'淺色蔬菜',t:'s',c:'light',tpl:x=>[
   T('butter',`奶油醬油${x}`,6,[`${x}切片`,'奶油（或油）下鍋炒軟','淋一點醬油炒乾'],{opt:{butter:'沒有奶油：用一般的油'}}),
   T('egg',`${x}炒蛋`,7,[`${x}切小塊炒熟`,'倒入 1 顆蛋液拌炒','加鹽'],{ing2:'egg'})]}};
 let D,byId,iname;
+const pk=day=>'ph-'+(S.phk?S.phk+'-':'')+day; // 換帳號時照片分開放
 function rebuild(){
-  const gen=S.customIng.filter(ci=>CATS[ci.cat]).flatMap(ci=>{const C=CATS[ci.cat];return C.tpl(ci.n).map(tp=>({id:ci.id+'_'+tp.key,n:tp.n,t:C.t,c:C.c,min:tp.min,st:tp.st,ing:tp.ing2?[ci.id,tp.ing2]:[ci.id],sea:tp.sea,opt:tp.opt,tip:tp.tip||C.tip,gen:true}))});
+  const gen=S.customIng.filter(ci=>CATS[ci.cat]).flatMap(ci=>{const C=CATS[ci.cat];return C.tpl(ci.n).map(tp=>({id:ci.id+'_'+tp.key,n:tp.n,t:C.t,c:C.c,min:tp.min,st:tp.st,ing:tp.ing2?[ci.id,tp.ing2]:[ci.id],sea:tp.sea,opt:tp.opt,tip:tp.tip||C.tip,gen:true,gone:!!ci.gone}))});
   D=[...BASE,...gen];byId=Object.fromEntries(D.map(d=>[d.id,d]));
   iname=Object.fromEntries([...ING,...S.customIng].map(i=>[i.id,i.n]))}
 const sname=id=>(SEA.find(x=>x.id===id)||{n:id}).n;
@@ -474,6 +497,7 @@ const LEAF='葉菜蒸過容易變黃：燙或炒到剛軟就起鍋、拌點油�
 const WK=['日','一','二','三','四','五','六'];
 const KEY='bento-v1';
 let S={have:ING.filter(i=>i.def).map(i=>i.id),fav:[],ban:[],hist:[],must:'egg',mustMode:'side',mv:2,showOut:true,sea:SEA.map(x=>x.id),seaCustom:[],customIng:[],cur:null,lock:{},week:null,weekAll:false};
+const DEF=JSON.stringify(S);
 try{const x=JSON.parse(localStorage.getItem(KEY));if(x&&typeof x==='object'){S={...S,...x};if(x.mv!==2){S.mustMode='side';S.mv=2;S.cur=null;S.lock={}}}}catch(e){}
 rebuild();
 const SYNCK=['have','fav','ban','hist','sea','seaCustom','customIng','must','mustMode','showOut','week','weekAll','mv'];
@@ -490,7 +514,8 @@ let tt;
 function toast(t){const el=$('#toast');el.textContent=t;el.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>el.classList.remove('on'),2200)}
 
 function nextWorkday(from){const d=new Date(from);d.setDate(d.getDate()+1);while(d.getDay()===0||d.getDay()===6)d.setDate(d.getDate()+1);return d}
-const ok=(d,all)=>!S.ban.includes(d.id)&&d.ing.every(i=>all||S.have.includes(i))&&(d.sea||[]).every(x=>S.sea.includes(x));
+const myIng=()=>S.customIng.filter(i=>!i.gone);
+const ok=(d,all)=>!d.gone&&!S.ban.includes(d.id)&&d.ing.every(i=>all||S.have.includes(i))&&(d.sea||[]).every(x=>S.sea.includes(x));
 const subs=d=>Object.entries(d.opt||{}).filter(([k,v])=>v&&!S.sea.includes(k)).map(([k,v])=>v);
 const weighted=a=>pick(a.flatMap(d=>S.fav.includes(d.id)?[d,d]:[d]));
 function chooseMain(all,avoid,f=()=>true){let p=D.filter(d=>d.t==='m'&&ok(d,all));if(p.some(f))p=p.filter(f);const q=p.filter(d=>!avoid.includes(d.id));return q.length?weighted(q):p.length?weighted(p):null}
@@ -528,9 +553,11 @@ function build(all,avoid,keep={},excl=[]){
   let x=null;
   if(extra){x=keep.x?byId[keep.x]:null;if(!x){const ids=[m,s1,s2].filter(Boolean).map(d=>d.id);const p=pool(null,d=>has(d)&&!ids.includes(d.id));const vg=p.filter(withVeg);x=p.length?pickAv([...p,...vg,...vg]):null}}
   let rr=null;if(keep.r)rr=keep.r;else{const rp=pool('r',()=>true);if(rp.length&&Math.random()<.5)rr=weighted(rp).id}
-  return{r:rr,m:m?m.id:null,s1:s1?s1.id:null,s2:s2?s2.id:null,x:x?x.id:null}}
+  return{k:modeKey(),r:rr,m:m?m.id:null,s1:s1?s1.id:null,s2:s2?s2.id:null,x:x?x.id:null}}
 const starchCol=n=>/南瓜|地瓜|番薯|甘薯/.test(n)?'#f0a03a':/紫/.test(n)?'#8a5aa8':/芋/.test(n)?'#c9b6d8':/玉米/.test(n)?'#f4c542':'#f2dc9a';
-function riceArt(id,w,h){const d=byId[id];let o=`<rect width="${w}" height="${h}" fill="#fffdf8"/>`+P.grains(rng('rice'),w,h);
+const RICE=new Map();
+function riceArt(id,w,h){const k=id+'|'+h;let v=byId[id]&&byId[id].gen?null:RICE.get(k);if(!v){v=riceArt0(id,w,h);RICE.set(k,v)}return v}
+function riceArt0(id,w,h){const d=byId[id];let o=`<rect width="${w}" height="${h}" fill="#fffdf8"/>`+P.grains(rng('rice'),w,h);
   if(d){const r=rng(d.id),c=starchCol(d.n);o+=/飯$/.test(d.n)?P.dots(r,w,h,c,Math.round(w*h/1800),5.5):P.dots(r,w,h*.45,c,3,14)}return o}
 
 /* ---------- 手繪食物圖 ---------- */
@@ -573,7 +600,9 @@ function vegLayer(r,w,h,id,k){const a=w*h/15000;const n=m=>Math.max(2,Math.round
     case 'broc':return P.florets(r,w,h,n(14));case 'corn':return P.dots(r,w,h,'#f4c542',n(30));case 'bean':return P.sticks(r,w,h,'#4f9a4a',n(22),26);
     case 'pepper':return P.strips(r,w,h,'#e0503a',n(7))+P.strips(r,w,h,'#f2c14e',n(7));case 'pumpkin':return P.wedges(r,w,h,'#f2a04a','#4f7a3a',n(20));
     case 'zucchini':return P.rings(r,w,h,'#d9ebb8','#5f9a42',n(18));case 'edamame':return P.dots(r,w,h,'#7fc06a',n(22),4.5)}return ''}
-function art(d,w,h,key){const r=rng(d.id+key),n=d.n,ing=d.ing;
+const ART=new Map();
+function art(d,w,h,key){const k=d.id+'|'+d.n+'|'+h+'|'+key;let v=ART.get(k);if(!v){v=art0(d,w,h,key);ART.set(k,v)}return v}
+function art0(d,w,h,key){const r=rng(d.id+key),n=d.n,ing=d.ing;
   const prot=['fish','thigh','breast','pork','mince','shrimp','tofu','dougan'].find(i=>ing.includes(i))||(S.customIng.find(c=>ing.includes(c.id)&&['meat','sea','soy'].includes(c.cat))||{}).cat;
   const egg=ing.includes('egg'),vegs=ing.filter(i=>VEGC[i]||S.customIng.some(c=>c.id===i&&(c.cat==='dark'||c.cat==='light')));
   const dark=/照燒|醬|滷|蔥燒|三杯|薑燒|蔥爆|肉燥/.test(n),lite=/鹽|蔥鹽|蔥油|嫩煎|蒜香/.test(n);
@@ -603,18 +632,26 @@ function art(d,w,h,key){const r=rng(d.id+key),n=d.n,ing=d.ing;
   return `<rect width="${w}" height="${h}" fill="${bg}"/>${s}${P.bits(r,w,h,Math.round(w*h/2500))}`}
 
 /* ---------- 明天便當 ---------- */
+let shown=null,lite=false;
+const modeKey=()=>S.must&&S.have.includes(S.must)?S.must+':'+S.mustMode:'';
+const DAYKEY=()=>ymd(new Date());
+function renderIntro(){const on=!S.seen&&!S.hist.length;$('#intro').innerHTML=on?`<div class="intro"><h3>第一次用？三步就好</h3><ol><li>到「冰箱」點亮家裡有的食材，不吃的別點</li><li>回來拉一下，抽出今天的便當</li><li>喜歡就按「就做這個」，做法在下面</li></ol><div class="sbb"><button class="pri" data-intro="go">先去挑食材</button><button class="sec" data-intro="ok">知道了</button></div></div>`:''}
+function fitFridge(){if(!fridgeChanged)return;fridgeChanged=false;const c=S.cur;if(!c)return;const keep={};let bad=false;
+  for(const k of SL)if(c[k]){if(byId[c[k]]&&ok(byId[c[k]],false))keep[k]=c[k];else{bad=true;delete S.lock[k]}}
+  if(bad||!c.m)S.cur=build(false,recent(3),keep)}
 function renderToday(){
+  if(!lite){renderIntro();fitFridge()}
   const target=new Date();
   $('#dayTitle').textContent='今天做這份';
   $('#dayNote').textContent='不喜歡就拉一下重抽';
   $('#hdate').textContent=`${target.getMonth()+1} 月 ${target.getDate()} 日　星期${WK[target.getDay()]}`;
   const mOn=!!(S.must&&S.have.includes(S.must)),sideM=mOn&&S.mustMode==='side',wantX=mOn&&(S.mustMode==='extra'||sideM);
-  if(S.cur&&(wantX!==!!S.cur.x||(sideM&&S.cur.s2)))S.cur=null;
+  if(S.cur&&(S.cur.k===undefined?(wantX!==!!S.cur.x||(sideM&&S.cur.s2)):S.cur.k!==modeKey()))S.cur=null;
   if(S.cur&&SL.some(k=>S.cur[k]&&!byId[S.cur[k]]))S.cur=null;
-  if(!S.cur||!S.cur.m)S.cur=build(false,recent(3));
-  const c=S.cur;
+  if(!S.cur||(!S.cur.m&&D.some(d=>d.t==='m'&&ok(d,false))))S.cur=build(false,recent(3));
+  const c=shown||S.cur;
   if(!c[sel]&&sel!=='r')sel='m';
-  const cell=(k,label,cls,half)=>{const d=byId[c[k]];const vh=half?150:310;return `<button class="cp ${cls}${sel===k?' on':''}" data-sel="${k}" aria-pressed="${sel===k}" aria-label="${label}：${d?esc(d.n):'沒有'}">${d?`<svg aria-hidden="true" viewBox="0 0 100 ${vh}" preserveAspectRatio="xMidYMid slice">${art(d,100,vh,k)}</svg>`:''}<span class="lb">${d?esc(d.n):'沒有可用的菜'}<small>${label}${d?'':'．去冰箱點亮食材'}${S.lock[k]?'．已鎖':''}${d&&isLeaf(d)?'．會變色':''}</small></span></button>`};
+  const cell=(k,label,cls,half)=>{const d=byId[c[k]];const vh=half?150:310;return `<button class="cp ${cls}${sel===k?' on':''}" data-sel="${k}" aria-pressed="${sel===k}" aria-label="${label}：${d?esc(d.n):'沒有'}">${d?`<svg aria-hidden="true" viewBox="0 0 100 ${vh}" preserveAspectRatio="xMidYMid slice">${art(d,100,vh,k)}</svg>`:''}<span class="lb">${d?esc(d.n):'沒有可用的菜'}<small>${label}${d?'':'．去冰箱點亮'}${S.lock[k]?'．已鎖':''}</small></span></button>`};
   const s1=byId[c.s1],s2=byId[c.s2];
   const vc=d=>d&&d.c==='light'?'light':'dark',vl=d=>d&&d.c==='light'?'淺色蔬菜':'深色蔬菜';
   const veg=c.s2?`<div class="col">${cell('s1',vl(s1),vc(s1),1)}${cell('s2',vl(s2),vc(s2),1)}</div>`:cell('s1',sideM?'蔬菜':vl(s1),vc(s1));
@@ -625,8 +662,9 @@ function renderToday(){
   const rice=hasStarch?`<button class="cp rice${sel==='r'?' on':''}" style="cursor:pointer" data-sel="r" aria-pressed="${sel==='r'}" aria-label="飯：${rd?esc(rd.n):'白飯'}">${riceSvg}${riceLb}</button>`:`<div class="cp rice" role="img" aria-label="白飯，約一個拳頭">${riceSvg}${riceLb}</div>`;
   if(sel==='r'&&!hasStarch)sel='m';
   $('#box').innerHTML=rice+veg+pro;
+  if(lite)return;
   const sd=sel==='r'?(byId[c.r]||{n:'白飯'}):byId[c[sel]];
-  $('#selbar').innerHTML=sd?`<p>點格子選菜．已選 <b>${esc(sd.n)}</b></p><div class="sbb"><button class="sec" data-swap="${sel}">換一道</button><button class="sec" data-lock="${sel}" aria-pressed="${!!S.lock[sel]}">${S.lock[sel]?'已鎖定':'鎖定這道'}</button></div>`:'';
+  $('#selbar').innerHTML=sd?`<p>點格子可以換菜<br><b>${esc(sd.n)}</b></p><div class="sbb"><button class="sec" data-swap="${sel}">換一道</button><button class="sec" data-lock="${sel}" aria-pressed="${!!S.lock[sel]}">${S.lock[sel]?'已鎖定':'鎖定這道'}</button></div>`:'';
   const ds=[c.r,c.m,c.s1,c.s2,c.x].map(i=>byId[i]).filter(Boolean);
   const total=ds.reduce((a,d)=>a+d.min,0);
   const cols=ds.filter(d=>d.t==='s').map(d=>d.c);
@@ -635,13 +673,15 @@ function renderToday(){
   $('#tips').innerHTML=`<p><b>裝盒口訣</b>${rd?'飯和澱粉加起來約一個拳頭':'飯約一個拳頭'}．${sideM?'蔬菜只有一道，這格裝滿一點，跟飯一樣多':'蔬菜跟飯一樣多'}．${wantX&&isProt(S.must)?`主菜加${S.must==='egg'?'蛋':esc(iname[S.must]||'')}合起來約一個掌心`:'主菜約一個掌心'}</p>${S.showOut?'<p><b>便當以外</b>每餐水果一個拳頭．早晚各一杯奶．堅果種子一茶匙</p>':''}`;
   const mustOff=S.must&&!S.have.includes(S.must)?`<p class="hint">冰箱裡現在沒有「${esc(iname[S.must]||'')}」，「一定要有」的規則先暫停。</p>`:'';
   const darkPool=D.filter(d=>d.t==='s'&&d.c==='dark'&&ok(d,false));
-  $('#todayHint').innerHTML=mustOff+(darkPool.length&&darkPool.every(isLeaf)?`<p class="hint">現在深色蔬菜只有葉菜可選。下次可以順手買<b>紅蘿蔔</b>或<b>花椰菜</b>，很耐蒸、顏色也不太會變，菜色會多很多。</p>`:'');
+  $('#todayHint').innerHTML=(!c.m?'<p class="hint">冰箱裡還沒有可以當主菜的食材。到「冰箱」點亮蛋、豆腐、魚或肉，就能抽了。</p>':'')+mustOff+(darkPool.length&&darkPool.every(isLeaf)?`<p class="hint">現在深色蔬菜只有葉菜可選。下次可以順手買<b>紅蘿蔔</b>或<b>花椰菜</b>，很耐蒸、顏色也不太會變，菜色會多很多。</p>`:'');
   const sorted=[...ds].sort((a,b)=>b.min-a.min);
   $('#flow').innerHTML=sorted.map(d=>`<li><b>${esc(d.n)}</b><ol class="st">${d.st.map(s=>`<li>${esc(s)}</li>`).join('')}</ol>${subs(d).map(t=>`<p class="tip">${esc(t)}</p>`).join('')}${d.tip?`<p class="tip">${esc(d.tip)}</p>`:''}${isLeaf(d)?`<p class="warn">${LEAF}</p>`:''}</li>`).join('');
   save()}
 
 let sel='m';
 $('#v-today').addEventListener('click',e=>{
+  const it=e.target.closest('[data-intro]');if(it){S.seen=1;save();if(it.dataset.intro==='go')go('fridge');else renderToday();return}
+  if(spinning){return}
   const sl=e.target.closest('[data-sel]');if(sl){sel=sl.dataset.sel;renderToday();return}
   const sw=e.target.closest('[data-swap]'),lk=e.target.closest('[data-lock]');
   if(sw&&sw.dataset.swap==='r'){const old=S.cur.r||null;const opts=[null,...D.filter(d=>d.t==='r'&&ok(d,false)).map(d=>d.id)].filter(x=>x!==old);
@@ -651,23 +691,25 @@ $('#v-today').addEventListener('click',e=>{
     if(!n[k]||n[k]===old){toast('冰箱裡的食材只能變出這道了');return}
     S.cur=n;S.done=[];renderToday()}
   if(lk){const k=lk.dataset.lock;S.lock[k]=!S.lock[k];renderToday()}});
-$('#reroll').addEventListener('click',()=>{const keep={};for(const k of SL)if(S.lock[k]&&S.cur[k])keep[k]=S.cur[k];
+$('#reroll').addEventListener('click',()=>{if(spinning)return;if(!S.cur.m){toast('先到冰箱點亮食材');return}const keep={};for(const k of SL)if(S.lock[k]&&S.cur[k])keep[k]=S.cur[k];
   const old=S.cur.m;const fin=build(false,recent(3).concat(keep.m?[]:[old]),keep);spin(fin,keep)});
 let spinning=false;
-$('#lever').addEventListener('click',()=>{const l=$('#lever');l.classList.add('pull');setTimeout(()=>l.classList.remove('pull'),480);$('#reroll').click()});
+$('#lever').addEventListener('click',()=>{if(spinning)return;const l=$('#lever');l.classList.add('pull');setTimeout(()=>l.classList.remove('pull'),480);$('#reroll').click()});
 function spin(fin,keep){
   if(spinning)return;
   if(!window.matchMedia||matchMedia('(prefers-reduced-motion: reduce)').matches){S.cur=fin;renderToday();return}
-  spinning=true;const ks=SL.filter(k=>fin[k]&&!keep[k]);
+  spinning=true;S.cur=fin;save();$('.acts').classList.add('busy');const ks=SL.filter(k=>fin[k]&&!keep[k]);
   const pool=k=>D.filter(d=>ok(d,false)&&(k==='m'?d.t==='m':k==='x'?(S.must&&d.ing.includes(S.must)):k==='r'?d.t==='r':d.t==='s'));
   let t=0;$('#box').classList.add('spin');
   const iv=setInterval(()=>{t+=90;const cur={...fin};ks.forEach((k,i)=>{if(t<450+i*320){const p=pool(k);if(p.length)cur[k]=pick(p).id}});
-    S.cur=cur;renderToday();if(t>=450+ks.length*320){clearInterval(iv);S.cur=fin;$('#box').classList.remove('spin');spinning=false;renderToday()}},90)}
-$('#decide').addEventListener('click',()=>{const day=ymd(new Date());
+    shown=cur;lite=true;renderToday();lite=false;if(t>=450+ks.length*320){clearInterval(iv);shown=null;$('.acts').classList.remove('busy');$('#box').classList.remove('spin');spinning=false;renderToday()}},90)}
+$('#decide').addEventListener('click',()=>{if(spinning){toast('等它停下來再決定');return}
+  if(!SL.some(k=>k!=='r'&&S.cur[k])){toast('還沒有菜，先到冰箱點亮食材');return}
+  const day=ymd(new Date()),again=S.hist.some(h=>h.d===day);const {k:_k,...dish}=S.cur;
   const before=earned();const prev=S.hist.find(h=>h.d===day)||{};
-  S.hist=S.hist.filter(h=>h.d!==day);S.hist.push({...(prev.note?{note:prev.note}:{}),...(prev.ph?{ph:1}:{}),d:day,...S.cur});S.hist.sort((a,b)=>a.d<b.d?-1:1);S.hist=S.hist.slice(-400);S.lock={};save();renderFridge();
+  S.hist=S.hist.filter(h=>h.d!==day);S.hist.push({...(prev.note?{note:prev.note}:{}),...(prev.ph?{ph:1}:{}),d:day,...dish});S.hist.sort((a,b)=>a.d<b.d?-1:1);S.hist=S.hist.slice(-400);S.lock={};S.seen=1;save();renderToday();renderFridge();
   const got=STAMPS.filter(t=>!before.includes(t.id)&&earned().includes(t.id));
-  if(got.length)showStamp(got[0]);else toast('記進手帳了，可以到「手帳」加照片');});
+  if(got.length)showStamp(got[0]);else toast(again?'今天的便當改成這份了':'記進手帳了，可以到「手帳」加照片');});
 
 /* ---------- 一週菜單 ---------- */
 function renderWeek(){
@@ -703,12 +745,12 @@ let filt='all';
 function renderLib(){
   $('#filters').innerHTML=F.map(([k,n])=>`<button data-f="${k}" aria-pressed="${filt===k}">${n}</button>`).join('');
   const q=$('#q').value.trim();
-  const list=D.filter(d=>{
+  const all=D.filter(d=>!d.gone);const list=all.filter(d=>{
     if(filt==='m'&&d.t!=='m')return false;if(filt==='s'&&d.t!=='s')return false;if(filt==='r'&&d.t!=='r')return false;
     if(filt==='can'&&!ok(d,false))return false;if(filt==='fast'&&d.min>10)return false;
     if(filt==='fav'&&!S.fav.includes(d.id))return false;if(filt==='ban'&&!S.ban.includes(d.id))return false;
     if(q&&!(d.n.includes(q)||d.ing.some(i=>(iname[i]||'').includes(q))))return false;return true});
-  $('#libCount').textContent=`共 ${D.length} 道菜，每道都適合前一晚煮、隔天電鍋蒸。現在顯示 ${list.length} 道。`;
+  $('#libCount').textContent=`共 ${all.length} 道菜，每道都適合前一晚煮、隔天電鍋蒸。現在顯示 ${list.length} 道。`;
   $('#lib').innerHTML=list.map(d=>{const cls=d.t==='m'?'m':d.t==='r'?'light':d.c;const lab=d.t==='m'?'主菜':d.t==='r'?'澱粉':d.c==='dark'?'深色蔬菜':'淺色蔬菜';const fav=S.fav.includes(d.id),ban=S.ban.includes(d.id);
     return `<details class="${ban?'off':''}"><summary><div><b>${esc(d.n)}</b><span class="pill ${cls}">${lab}</span></div><span>${d.min} 分鐘${fav?'．收藏':''}</span></summary><div class="body"><p class="ing">${d.gen?'萬用做法．':''}食材：${d.ing.map(i=>esc(iname[i]||'')).join('、')}${d.sea?'．調味：'+d.sea.map(sname).join('、'):''}${d.opt?'．可加：'+Object.keys(d.opt).map(sname).join('、'):''}</p>${subs(d).map(t=>`<p class="tip">${esc(t)}</p>`).join('')}<ol class="st">${d.st.map(s=>`<li>${esc(s)}</li>`).join('')}</ol>${d.tip?`<p class="tip">${esc(d.tip)}</p>`:''}${isLeaf(d)?`<p class="warn">${LEAF}</p>`:''}<div class="row"><button class="sec" data-fav="${d.id}">${fav?'取消收藏':'收藏（更常抽到）'}</button><button class="sec" data-ban="${d.id}">${ban?'恢復這道':'不要再出現'}</button></div></div></details>`}).join('')||'<p class="vp">沒有符合的菜。</p>'}
 $('#filters').addEventListener('click',e=>{const b=e.target.closest('[data-f]');if(b){filt=b.dataset.f;renderLib()}});
@@ -720,35 +762,39 @@ $('#lib').addEventListener('click',e=>{const f=e.target.closest('[data-fav]'),b=
 function reopen(id){const btn=$(`#lib [data-fav="${id}"]`);if(btn)btn.closest('details').open=true}
 
 /* ---------- 我的冰箱 ---------- */
+const GRP=[['蛋、豆製品',['egg','tofu','dougan']],['肉、海鮮',['fish','shrimp','mince','pork','thigh','breast']],['蔬菜',['cab','leaf','mush','carrot','broc','tomato','onion','corn','bean','pepper','pumpkin','zucchini','edamame']]];
+let fridgeChanged=false;
+function sureX(x){if(x.classList.contains('sure'))return true;x.classList.add('sure');x.textContent='刪?';toast('再按一次就刪除');setTimeout(()=>{x.classList.remove('sure');x.textContent='×'},3000);return false}
 function renderFridge(){
-  $('#ings').innerHTML=ING.map(i=>`<button data-ing="${i.id}" aria-pressed="${S.have.includes(i.id)}">${i.n}</button>`).join('')+
-    S.customIng.map(i=>`<button data-ing="${i.id}" aria-pressed="${S.have.includes(i.id)}">${esc(i.n)}<span class="x" aria-label="刪除">×</span></button>`).join('');
+  const ib=i=>`<button data-ing="${i.id}" aria-pressed="${S.have.includes(i.id)}">${esc(i.n)}</button>`;
+  $('#ings').innerHTML=GRP.map(([t,ids])=>`<h4>${t}</h4>`+ids.map(id=>ib(ING.find(i=>i.id===id))).join('')).join('')+(myIng().length?'<h4>自己加的</h4>':'')+
+    myIng().map(i=>`<button data-ing="${i.id}" aria-pressed="${S.have.includes(i.id)}">${esc(i.n)}<span class="x" aria-label="刪除">×</span></button>`).join('');
   $('#seas').innerHTML=SEA.map(x=>`<button data-sea="${x.id}" aria-pressed="${S.sea.includes(x.id)}">${x.n}</button>`).join('')+
     S.seaCustom.map((n,i)=>`<button data-csea="${i}" aria-pressed="true">${esc(n)}<span class="x" aria-label="刪除">×</span></button>`).join('');
-  $('#mustSel').innerHTML='<option value="">不指定</option>'+[...ING,...S.customIng].map(i=>`<option value="${esc(i.id)}"${S.must===i.id?' selected':''}>${esc(i.n)}</option>`).join('');
+  $('#mustSel').innerHTML='<option value="">不指定</option>'+[...ING,...myIng()].map(i=>`<option value="${esc(i.id)}"${S.must===i.id?' selected':''}>${esc(i.n)}</option>`).join('');
   document.querySelectorAll('input[name=mm]').forEach(r=>{r.checked=r.value===S.mustMode;r.disabled=!S.must});
   $('#showOut').checked=!!S.showOut;
   if(typeof Sync!=='undefined')Sync.ui();
   const h=[...S.hist].reverse().slice(0,14);
   $('#hist').innerHTML=h.length?h.map(x=>{const d=new Date(x.d+'T00:00');return `<li><small>${md(d)} 週${WK[d.getDay()]}</small>${[x.r,x.m,x.s1,x.s2,x.x].map(id=>byId[id]?esc(byId[id].n):'').filter(Boolean).join('、')}</li>`}).join(''):'<li style="color:var(--mute)">按下「就做這個」後，會記在這裡。</li>'}
 $('#ings').addEventListener('click',e=>{const b=e.target.closest('[data-ing]');if(!b)return;const id=b.dataset.ing;
-  if(e.target.closest('.x')){S.customIng=S.customIng.filter(i=>i.id!==id);S.have=S.have.filter(x=>x!==id);rebuild();save();renderFridge();toast('已刪除');return}
+  fridgeChanged=true;if(e.target.closest('.x')){if(!sureX(e.target.closest('.x')))return;S.customIng.forEach(i=>{if(i.id===id)i.gone=1});if(S.must===id)S.must=null;S.have=S.have.filter(x=>x!==id);rebuild();save();renderFridge();toast('已刪除');return}
   S.have=S.have.includes(id)?S.have.filter(x=>x!==id):[...S.have,id];save();renderFridge()});
 $('#seas').addEventListener('click',e=>{const b=e.target.closest('[data-sea]'),c=e.target.closest('[data-csea]');
-  if(b){const id=b.dataset.sea;S.sea=S.sea.includes(id)?S.sea.filter(x=>x!==id):[...S.sea,id];save();renderFridge()}
-  if(c&&e.target.closest('.x')){S.seaCustom.splice(+c.dataset.csea,1);save();renderFridge()}});
+  if(b){fridgeChanged=true;const id=b.dataset.sea;S.sea=S.sea.includes(id)?S.sea.filter(x=>x!==id):[...S.sea,id];save();renderFridge()}
+  if(c&&e.target.closest('.x')){if(!sureX(e.target.closest('.x')))return;S.seaCustom.splice(+c.dataset.csea,1);save();renderFridge()}});
 $('#addSea').addEventListener('submit',e=>{e.preventDefault();const n=$('#seaName').value.trim();if(!n)return;
   if(SEA.some(x=>x.n===n)||S.seaCustom.includes(n)){toast('已經有了');return}
   S.seaCustom.push(n);$('#seaName').value='';save();renderFridge();toast('加好了')});
 $('#addIng').addEventListener('submit',e=>{e.preventDefault();const n=$('#ingName').value.trim();if(!n)return;
-  if([...ING,...S.customIng].some(i=>i.n===n)){toast('已經有這個食材了');return}
-  const id='c'+Date.now().toString(36);const cat=$('#ingCat').value;
-  S.customIng.push({id,n,cat});S.have.push(id);rebuild();save();$('#ingName').value='';renderFridge();
+  if([...ING,...myIng()].some(i=>i.n===n)){toast('已經有這個食材了');return}
+  const cat=$('#ingCat').value,back=S.customIng.find(i=>i.gone&&i.n===n&&i.cat===cat);const id=back?back.id:'c'+Date.now().toString(36);
+  if(back)delete back.gone;else S.customIng.push({id,n,cat});fridgeChanged=true;S.have.push(id);rebuild();save();$('#ingName').value='';renderFridge();
   toast(`加好了，多了 ${CATS[cat].tpl(n).length} 道菜可以抽`)});
-$('#askClaude').addEventListener('click',()=>{const names=S.customIng.map(i=>i.n).join('、');
-  const t=names?`我在「每天吃健康」便當 App 新增了：${names}。請幫我每樣各寫 3～4 道適合前一晚煮、隔天電鍋蒸的便當菜，加進菜色庫。`:'我買了＿＿＿，請幫我寫 3～4 道適合前一晚煮、隔天電鍋蒸的便當菜，加進「每天吃健康」的菜色庫。';
+$('#askClaude').addEventListener('click',()=>{const names=myIng().map(i=>i.n).join('、');
+  const t=names?`我冰箱裡有：${names}。請幫我每樣各寫 3～4 道適合前一晚煮、隔天用電鍋蒸的便當菜，附上簡單步驟。`:'我買了＿＿＿，請幫我寫 3～4 道適合前一晚煮、隔天用電鍋蒸的便當菜，附上簡單步驟。';
   const box=$('#askText');box.textContent=t;box.hidden=false;
-  navigator.clipboard.writeText(t).then(()=>toast('已複製，貼給 Claude 就好')).catch(()=>toast('請長按下面的文字複製'))});
+  navigator.clipboard.writeText(t).then(()=>toast('已複製，貼給 AI 就好')).catch(()=>toast('請長按下面的文字複製'))});
 $('#mustSel').addEventListener('change',e=>{S.must=e.target.value||null;S.cur=null;S.lock={};S.done=[];save();renderFridge();toast(S.must?`之後每份便當都會有${iname[S.must]}`:'已取消固定規則')});
 document.querySelectorAll('input[name=mm]').forEach(r=>r.addEventListener('change',()=>{S.mustMode=r.value;S.cur=null;S.lock={};S.done=[];save();toast({side:'改成取代一道配菜',extra:'改成另外多加一道',in:'改成其中一道有它就好'}[r.value])}));
 $('#showOut').addEventListener('change',e=>{S.showOut=e.target.checked;save()});
@@ -766,16 +812,41 @@ const Sync=(()=>{
     try{for(const n of['app','auth','firestore'])await loadJs(src(n));
       fb=window.firebase;fb.initializeApp(cfg());fb.auth().getRedirectResult().catch(()=>{});linkFromUrl();
       fb.auth().onAuthStateChanged(u=>{user=u;u?start():stop();ui()})}catch(e){fb=null}}
-  function start(){stop();ref=fb.firestore().collection('users').doc(user.uid).collection('apps').doc('bento');
-    unsub=ref.onSnapshot(d=>{const r=d.exists?d.data():null,ru=r?+r.updated||0:0;
-      if(r&&ru>(S.updated||0)){let x;try{x=JSON.parse(r.data)}catch(e){return}
-        SYNCK.forEach(k=>{if(k in x)S[k]=x[k]});S.updated=ru;lastSync=syncJSON();rebuild();
-        try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}refresh();toast('已同步最新資料')}
-      else if(!r||ru<(S.updated||0))schedule()},()=>{})}
-  function stop(){if(unsub)unsub();unsub=null;ref=null}
-  function schedule(){if(!ref)return;clearTimeout(timer);timer=setTimeout(push,1200)}
-  function push(){if(!ref)return;const x={};SYNCK.forEach(k=>x[k]=S[k]);if(!S.updated)S.updated=Date.now();
-    ref.set({data:JSON.stringify(x),updated:S.updated}).catch(()=>{})}
+  let ready=false,sent=0;
+  const keep=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+  // 同一支手機換人登入：前一個人的資料先收起來，不混在一起，他再登入時會回來
+  function owner(uid){if(S.owner===uid)return;
+    if(S.owner){try{localStorage.setItem(KEY+'@'+S.owner,JSON.stringify(S))}catch(e){toast('手機空間不足，先不切換帳號');return false}
+      let o=null;try{o=JSON.parse(localStorage.getItem(KEY+'@'+uid))}catch(e){}
+      S={...JSON.parse(DEF),...(o||{phk:uid,seen:1})}}
+    S.owner=uid;lastSync=syncJSON();rebuild();keep();refresh()}
+  // 兩邊都有改過：每天的紀錄合併，不互相蓋掉；同一天以比較新的為準
+  function merge(x,ru){const mine=S.base!==undefined&&(S.updated||0)>ru,a=mine?S:x,b=mine?x:S,o={};SYNCK.forEach(k=>{o[k]=k in a?a[k]:S[k]});
+    const by=(p,q,f)=>{const m=new Map();for(const v of q||[])m.set(f(v),v);for(const v of p||[])m.set(f(v),{...(m.get(f(v))||{}),...v});return[...m.values()]};
+    const days=new Map();for(const h of b.hist||[])days.set(h.d,h);
+    for(const h of a.hist||[]){const old=days.get(h.d)||{};days.set(h.d,{...(old.note?{note:old.note}:{}),...(old.ph?{ph:1}:{}),...h})}
+    o.hist=[...days.values()].sort((p,q)=>p.d<q.d?-1:1).slice(-400);
+    o.customIng=by(a.customIng,b.customIng,v=>v.id);
+    for(const k of['fav','ban','seaCustom'])o[k]=[...new Set([...(b[k]||[]),...(a[k]||[])])];
+    const known=new Set((a.customIng||[]).map(i=>i.id));o.have=[...new Set([...(a.have||[]),...(b.have||[]).filter(i=>(b.customIng||[]).some(c=>c.id===i&&!known.has(i)))])];
+    SYNCK.forEach(k=>S[k]=o[k])}
+  function start(){stop();if(owner(user.uid)===false)return;ready=false;ref=fb.firestore().collection('users').doc(user.uid).collection('apps').doc('bento');
+    unsub=ref.onSnapshot({includeMetadataChanges:true},d=>{if(d.metadata&&(d.metadata.fromCache||d.metadata.hasPendingWrites))return; // 沒連上雲端前不寫入，免得蓋掉舊紀錄
+      const r=d.exists?d.data():null,ru=r?+r.updated||0:0,first=!ready;ready=true;
+      if(!r){schedule();if(first)upPhotos();return}
+      if(ru===(S.updated||0)||ru===sent){S.base=ru;keep();if(ru!==(S.updated||0))schedule();if(first)upPhotos();return}
+      if(ru===S.base){schedule();if(first)upPhotos();return}
+      let x;try{x=JSON.parse(r.data)}catch(e){return}
+      const both=S.updated&&S.updated!==S.base;
+      if(both){merge(x,ru);S.updated=Math.max(Date.now(),ru+1)}else{SYNCK.forEach(k=>{if(k in x)S[k]=x[k]});S.updated=ru}
+      S.base=ru;lastSync=syncJSON();rebuild();keep();refresh();toast(both?'兩邊的紀錄合併好了':'已同步最新資料');if(both)schedule();if(first)upPhotos()},()=>{})}
+  function stop(){if(unsub)unsub();unsub=null;ref=null;ready=false;clearTimeout(timer)}
+  function schedule(){if(!ref||!ready)return;clearTimeout(timer);timer=setTimeout(push,1200)}
+  function push(){if(!ref||!ready)return;const x={};SYNCK.forEach(k=>x[k]=S[k]);if(!S.updated)S.updated=Date.now();
+    const u=sent=S.updated;ref.set({data:JSON.stringify(x),updated:u}).then(()=>{S.base=u;keep()}).catch(()=>{})}
+  // 登入前拍的照片也補傳到自己的帳號（雲端已經有的不覆蓋）
+  async function upPhotos(){const uid=user&&user.uid;for(const h of S.hist.filter(h=>h.ph)){if(!user||user.uid!==uid)return;if((S.phUp||[]).includes(h.d))continue;
+    const v=await IDB.get(pk(h.d));if(!v)continue;try{const c=await pref(h.d).get();if(!user||user.uid!==uid)return;if(!c.exists)await pref(h.d).set({data:v});S.phUp=[...(S.phUp||[]),h.d];keep()}catch(e){return}}}
   function signIn(){
     if(!live()){$('#syncMsg').textContent='預覽版不能登入，請到正式網址 bento-day.pages.dev 登入。';return}
     if(!fb){toast('同步還在準備中，請稍後再試');return}
@@ -802,12 +873,12 @@ const Sync=(()=>{
   document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('#eSend,#eGo');if(!t)return;
     if(t.id==='eSend')sendLink();else emailIn($('#eLink').value.trim(),$('#eMail').value.trim())});
   function ui(){const m=$('#syncMsg'),b=$('#login');if(!m)return;const x=$('#eBox');if(x){x.hidden=!!user;const em=(()=>{try{return localStorage.getItem('bento-email')||''}catch(e){return''}})();if(em&&!$('#eMail').value){$('#eMail').value=em;$('#ePaste').hidden=false}}
-    if(user){m.textContent=`已登入 ${user.email||''}。冰箱、調味料、收藏、固定規則和紀錄會自動同步。`;b.textContent='登出'}
-    else{m.textContent='登入後，手機和電腦看到的冰箱、收藏、紀錄都會一樣。';b.textContent='用 Google 登入'}}
+    if(user){m.textContent=`已登入 ${user.email||''}。冰箱、收藏、紀錄和照片會自動同步，只有你看得到。`;b.textContent='登出'}
+    else{m.textContent='沒登入時，冰箱、紀錄和照片只存在這支手機裡，換手機或清除瀏覽器資料就會不見。登入後會存到你自己的帳號，換手機也找得回來，別人看不到。';b.textContent='用 Google 登入'}}
   const pref=day=>fb.firestore().collection('users').doc(user.uid).collection('bentoPhotos').doc(day);
   function putPhoto(day,v){if(user&&fb)pref(day).set({data:v}).catch(()=>{})}
   function delPhoto(day){if(user&&fb)pref(day).delete().catch(()=>{})}
-  function getPhoto(day){if(user&&fb)pref(day).get().then(d=>{const v=d.exists&&d.data().data;if(v){IDB.put('ph-'+day,v);showPh(day,v)}}).catch(()=>{})}
+  function getPhoto(day){if(user&&fb)pref(day).get().then(d=>{const v=d.exists&&d.data().data;if(v){IDB.put(pk(day),v);showPh(day,v)}}).catch(()=>{})}
   return{init,signIn,signOut,schedule,ui,putPhoto,delPhoto,getPhoto,isIn:()=>!!user}})();
 function refresh(){const v=(document.querySelector('nav [aria-current]')||{dataset:{v:'today'}}).dataset.v;({today:renderToday,week:renderWeek,lib:renderLib,diary:renderDiary,fridge:renderFridge})[v]();Sync.ui()}
 
@@ -818,7 +889,7 @@ const IDB=(()=>{let dbp=null;const open=()=>dbp||(dbp=new Promise((res,rej)=>{tr
   return{get:k=>tx('readonly',s=>s.get(k)).catch(()=>null),put:(k,v)=>tx('readwrite',s=>s.put(v,k)).catch(()=>null),del:k=>tx('readwrite',s=>s.delete(k)).catch(()=>null)}})();
 const dishesOf=h=>[h.r,h.m,h.s1,h.s2,h.x].map(i=>byId[i]).filter(Boolean);
 function nextWd(ds){const d=new Date(ds+'T00:00');return ymd(nextWorkday(d))}
-function streak(){let best=0,cur=0,prev=null;for(const h of S.hist){cur=prev&&nextWd(prev)===h.d?cur+1:1;best=Math.max(best,cur);prev=h.d}return best}
+function streak(){let best=0,cur=0,prev=null;for(const h of S.hist){if(new Date(h.d+'T00:00').getDay()%6===0)continue;cur=prev&&nextWd(prev)===h.d?cur+1:1;best=Math.max(best,cur);prev=h.d}return best}
 function stats(){const ids=new Set(),hs=S.hist;let egg=0,fish=0;hs.forEach(h=>{dishesOf(h).forEach(d=>{ids.add(d.id);if(d.ing.includes('egg'))egg++;if(d.ing.includes('fish'))fish++})});
   return{n:hs.length,u:ids.size,egg,fish,ph:hs.filter(h=>h.ph).length,st:streak()}}
 const STAMPS=[
@@ -835,27 +906,31 @@ function miniBox(h){const cellA=(id,key,half)=>{const d=byId[id];if(!d)return '<
   const veg=h.s2?`<div class="col" style="display:grid;grid-template-rows:1fr 1fr">${cellA(h.s1,'s1',1)}${cellA(h.s2,'s2',1)}</div>`:cellA(h.s1,'s1');
   const pro=h.x?`<div class="col" style="display:grid;grid-template-rows:1fr 1fr">${cellA(h.m,'m',1)}${cellA(h.x,'x',1)}</div>`:cellA(h.m,'m');
   return `<div class="mini" role="img" aria-label="便當示意圖"><div><svg viewBox="0 0 100 310" preserveAspectRatio="xMidYMid slice">${riceArt(h.r,100,310)}</svg></div>${veg}${pro}</div>`}
+let diaryN=10;
 function renderDiary(){
   const st=stats(),own=earned();
   $('#dsum').textContent=st.n?`已經帶了 ${st.n} 個便當，吃過 ${st.u} 道不同的菜，最長連續 ${st.st} 個工作天。`:'按「就做這個」之後，每天的便當會記在這裡，也可以加照片、寫一句話。';
   $('#stamps').innerHTML=STAMPS.map(t=>{const on=own.includes(t.id);return `<div class="stp${on?'':' no'}">${stampSvg(t,on)}<span>${t.l}${on?'':`<br>還差 ${t.v-Math.min(st[t.k],t.v)}`}</span></div>`}).join('');
-  const hs=[...S.hist].reverse().slice(0,60);
-  $('#dlist').innerHTML=hs.length?hs.map(h=>{const d=new Date(h.d+'T00:00');return `<article class="dcard" data-d="${h.d}"><h3>${d.getMonth()+1} 月 ${d.getDate()} 日<small>星期${WK[d.getDay()]}</small></h3>${miniBox(h)}<p class="dnames">${dishesOf(h).map(x=>esc(x.n)).join('．')}</p><img class="dphoto" alt="這天的便當照片" hidden><input class="dnote" maxlength="60" placeholder="寫一句話，例如：今天的魚好香" value="${esc(h.note||'')}" aria-label="這天的一句話"><div class="drow"><label>${h.ph?'換照片':'加照片'}<input type="file" accept="image/*" data-ph="${h.d}"></label>${h.ph?`<button data-delph="${h.d}">刪除照片</button>`:''}<button class="ddel" data-deld="${h.d}">這天沒帶，刪掉</button></div></article>`}).join(''):'<p class="vp">還沒有紀錄。</p>';
-  hs.filter(h=>h.ph).forEach(h=>IDB.get('ph-'+h.d).then(v=>{if(v)showPh(h.d,v);else Sync.getPhoto(h.d)}))}
+  const hs=[...S.hist].reverse().slice(0,diaryN);
+  $('#dlist').innerHTML=hs.length?hs.map(h=>{const d=new Date(h.d+'T00:00');return `<article class="dcard" data-d="${h.d}"><h3>${d.getMonth()+1} 月 ${d.getDate()} 日<small>星期${WK[d.getDay()]}</small></h3>${miniBox(h)}<p class="dnames">${dishesOf(h).map(x=>esc(x.n)).join('．')}</p><img class="dphoto" alt="這天的便當照片" hidden><input class="dnote" maxlength="60" placeholder="寫一句話，例如：今天的魚好香" value="${esc(h.note||'')}" aria-label="這天的一句話"><div class="drow"><label>${h.ph?'換照片':'加照片'}<input type="file" accept="image/*" data-ph="${h.d}"></label>${h.ph?`<button data-delph="${h.d}">刪除照片</button>`:''}<button class="ddel" data-deld="${h.d}">這天沒帶，刪掉</button></div></article>`}).join('')+(S.hist.length>diaryN?`<button class="sec more" data-more>看更早的（還有 ${S.hist.length-diaryN} 天）</button>`:''):'<p class="vp">還沒有紀錄。</p>';
+  hs.filter(h=>h.ph).forEach(h=>IDB.get(pk(h.d)).then(v=>{if(v)showPh(h.d,v);else Sync.getPhoto(h.d)}))}
 function showPh(day,v){const img=document.querySelector(`.dcard[data-d="${day}"] .dphoto`);if(img){img.src=v;img.hidden=false}}
 function shrink(file){return new Promise((res,rej)=>{const fr=new FileReader();fr.onload=()=>{const im=new Image();im.onload=()=>{const m=720,k=Math.min(1,m/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*k|0;c.height=im.height*k|0;c.getContext('2d').drawImage(im,0,0,c.width,c.height);res(c.toDataURL('image/jpeg',.72))};im.onerror=rej;im.src=fr.result};fr.onerror=rej;fr.readAsDataURL(file)})}
 $('#dlist').addEventListener('change',async e=>{
   const f=e.target.closest('[data-ph]');
-  if(f&&f.files[0]){const day=f.dataset.ph;try{const v=await shrink(f.files[0]);await IDB.put('ph-'+day,v);const h=S.hist.find(x=>x.d===day);const before=earned();if(h)h.ph=1;save();Sync.putPhoto(day,v);renderDiary();
+  if(f&&f.files[0]){const day=f.dataset.ph;try{const v=await shrink(f.files[0]);await IDB.put(pk(day),v);const h=S.hist.find(x=>x.d===day);const before=earned();if(h)h.ph=1;save();Sync.putPhoto(day,v);renderDiary();
       const got=STAMPS.filter(t=>!before.includes(t.id)&&earned().includes(t.id));got.length?showStamp(got[0]):toast('照片貼好了')}catch(err){toast('這張照片讀不進來，換一張試試')}return}
   const n=e.target.closest('.dnote');if(n){const day=n.closest('.dcard').dataset.d;const h=S.hist.find(x=>x.d===day);if(h){h.note=n.value.trim();save();toast('寫好了')}}});
-$('#dlist').addEventListener('click',e=>{const dd=e.target.closest('[data-deld]');
+$('#dlist').addEventListener('input',e=>{const n=e.target.closest('.dnote');if(!n)return;clearTimeout(n._t);n._t=setTimeout(()=>{const h=S.hist.find(x=>x.d===n.closest('.dcard').dataset.d);if(h){h.note=n.value.trim();save()}},400)});
+$('#dlist').addEventListener('click',e=>{if(e.target.closest('[data-more]')){diaryN+=20;renderDiary();return}const dd=e.target.closest('[data-deld]');
   if(dd){const day=dd.dataset.deld;
     if(!dd.classList.contains('sure')){dd.classList.add('sure');dd.textContent='確定刪掉這天？再按一次';clearTimeout(dd._t);dd._t=setTimeout(()=>{dd.classList.remove('sure');dd.textContent='這天沒帶，刪掉'},3500);return}
-    const h=S.hist.find(x=>x.d===day);if(h&&h.ph){IDB.del('ph-'+day);Sync.delPhoto(day)}
+    const h=S.hist.find(x=>x.d===day);if(h&&h.ph){IDB.del(pk(day));Sync.delPhoto(day)}
     S.hist=S.hist.filter(x=>x.d!==day);save();renderDiary();toast('這天的紀錄刪掉了');return}
-  const b=e.target.closest('[data-delph]');if(!b)return;const day=b.dataset.delph;IDB.del('ph-'+day);const h=S.hist.find(x=>x.d===day);if(h)delete h.ph;save();Sync.delPhoto(day);renderDiary();toast('照片刪掉了')});
+  const b=e.target.closest('[data-delph]');if(!b)return;const day=b.dataset.delph;IDB.del(pk(day));const h=S.hist.find(x=>x.d===day);if(h)delete h.ph;save();Sync.delPhoto(day);renderDiary();toast('照片刪掉了')});
 
+let dayNow=DAYKEY();
+document.addEventListener('visibilitychange',()=>{if(document.hidden||spinning||dayNow===DAYKEY())return;dayNow=DAYKEY();renderToday()});
 function go(v){document.querySelectorAll('.view').forEach(s=>s.hidden=s.id!=='v-'+v);
   document.querySelectorAll('nav button').forEach(b=>{if(b.dataset.v===v)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
   ({today:renderToday,week:renderWeek,lib:renderLib,diary:renderDiary,fridge:renderFridge})[v]();scrollTo(0,0)}

@@ -1,3 +1,0 @@
-# Google 登入：把 Firebase 的登入頁面接到自己的網址底下，iPhone 主畫面 App 才能登入成功
-/__/auth/*      https://cardbox-782f8.firebaseapp.com/__/auth/:splat      200
-/__/firebase/*  https://cardbox-782f8.firebaseapp.com/__/firebase/:splat  200
